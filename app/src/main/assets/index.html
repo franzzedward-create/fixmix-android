@@ -159,12 +159,27 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .fslot2{margin-bottom:8px;font-size:14px}
 .fslot2>span{display:block;margin-bottom:2px}
 .fslot2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.people{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px}
+.pp{flex:none;width:68px;padding:0;border:2px solid transparent;border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;overflow:hidden;opacity:.75}
+.pp canvas{width:100%;height:84px;display:block;background:var(--stage)}
+.pp span{display:block;padding:3px 0 4px}
+.pp.on{border-color:var(--acc);opacity:1}
+.pp:hover{opacity:1}
+#bparts .chip:disabled{opacity:.35;cursor:default}
+#bBefore.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .bmk{position:absolute;inset:0;pointer-events:none;z-index:2}
 .bmk div{position:absolute;border:1.5px dashed rgba(255,255,255,.85);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:auto;cursor:move;touch-action:none;transform:translate(-50%,-50%)}
 .bmk div.on{border:2px solid var(--acc);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)}
 .bmk div span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#fff;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
 .slimwide{--trk:linear-gradient(90deg,var(--acc),var(--track) 50%,#f5b840)}
 .pbox{position:absolute;display:none;border:2px solid var(--acc);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 24px color-mix(in srgb,var(--acc) 50%,transparent);pointer-events:none;z-index:2;border-radius:2px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tool{display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-size:12px;cursor:pointer;min-height:64px}
+.tool svg{width:24px;height:24px}
+.tool:hover{color:var(--ink);border-color:var(--mut)}
+.tool[aria-pressed=true]{color:#fff;background:var(--acc);border-color:var(--acc)}
+.tool:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tpanel{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:14px;animation:pin .18s ease}
 .tg{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}
 .tg input{width:20px;height:20px;accent-color:var(--acc)}
 .note{font-size:13px;color:var(--mut);margin-top:18px}
@@ -222,29 +237,33 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   <aside id="side">
     <div class="tabs" role="tablist" aria-label="Panels"><button role="tab" data-t="canvas" aria-selected="true" aria-controls="pane-canvas">Canvas</button><button role="tab" data-t="color" aria-selected="false" aria-controls="pane-color">Color</button><button role="tab" data-t="frame" aria-selected="false" aria-controls="pane-frame">Frame</button><button role="tab" data-t="body" aria-selected="false" aria-controls="pane-body">Body</button></div>
     <div class="pane" id="pane-canvas" role="tabpanel">
+    <div class="tools" id="tools" role="toolbar" aria-label="Tools">
+      <button class="tool" data-tool="crop" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Crop</span></button>
+      <button class="tool" data-tool="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 21h13"/><path d="M5.6 15.6 14.8 6.4a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 1 0 2.8L12 19.6a2 2 0 0 1-1.4.6H8.4a2 2 0 0 1-1.4-.6L5.6 18.4a2 2 0 0 1 0-2.8z"/><path d="m9.5 11.5 5 5"/></svg><span>Eraser</span></button>
+      <button class="tool" data-tool="patch" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10 10h.01M14 14h.01M10 14h.01M14 10h.01"/></svg><span>Patch</span></button>
+    </div>
+    <div class="tpanel" id="tp-crop" hidden>
+      <div class="ratios" id="ratios"></div>
+      <div class="crow"><button class="btn" id="cropBtn" disabled>Done</button><button class="btn" id="cropRst" disabled>Remove crop</button></div>
+    </div>
+    <div class="tpanel" id="tp-erase" hidden>
+      <div class="ratios" id="bmode"><button class="chip on" data-m="erase">Erase</button><button class="chip" data-m="restore">Restore</button></div>
+      <div class="ratios" id="btype" style="margin-top:8px"><button class="chip on" data-t="solid">Solid</button><button class="chip" data-t="soft">Soft</button></div>
+      <div class="row" style="margin-top:6px"><label for="bsize">Size</label><input type="range" id="bsize" min="4" max="300" value="60"><output id="bsizeO">60</output></div>
+      <div class="crow"><button class="btn" id="bclear" disabled>Restore layer</button></div>
+    </div>
+    <div class="tpanel" id="tp-patch" hidden>
+      <div class="ratios" id="ptype"><button class="chip on" data-t="solid">Solid</button><button class="chip" data-t="soft">Soft</button></div>
+      <div class="row" style="margin-top:6px"><label for="psize">Size</label><input type="range" id="psize" min="4" max="300" value="40"><output id="psizeO">40</output></div>
+      <div class="crow"><button class="btn" id="pClear" disabled>Clear selection</button></div>
+    </div>
     <h2>Layers</h2>
     <div id="layers" class="lyrs" role="listbox" aria-label="Layers, top to bottom"></div>
-    <p class="note" style="margin-top:6px">Drag the dots on the left to reorder. Delete removes a layer, or select one and press the Delete key. Deleting everything leaves a blank canvas.</p>
     <label class="btn" for="addf" style="width:100%;margin-top:8px;justify-content:center">Add images</label><input id="addf" type="file" accept="image/*" multiple hidden>
     <div id="lprops" hidden>
       <div class="row" style="margin-top:6px"><label for="lop">Opacity</label><input type="range" id="lop" min="0" max="100" value="100"><output id="lopO">100</output></div>
       <div class="row" id="lszRow"><label for="lsz">Layer size</label><input type="range" id="lsz" min="5" max="200" value="50"><output id="lszO">50</output></div>
-      <div class="crow" id="trow"><button class="btn" id="tBtn">Transform (T)</button><button class="btn" id="tCancel" hidden>Cancel</button></div>
-      <p class="note" id="lhint" style="margin-top:4px"></p>
     </div>
-    <h2>Crop</h2>
-    <div class="ratios" id="ratios"></div>
-    <div class="crow"><button class="btn" id="cropBtn" disabled>Crop layer</button><button class="btn" id="cropRst" disabled>Remove crop</button></div>
-    <h2>Eraser</h2>
-    <div class="ratios" id="bmode"><button class="chip" data-m="erase">Eraser</button><button class="chip" data-m="restore">Restore</button></div>
-    <div class="ratios" id="btype" style="margin-top:8px"><button class="chip on" data-t="solid">Solid</button><button class="chip" data-t="soft">Soft</button></div>
-    <div class="row" style="margin-top:6px"><label for="bsize">Brush size</label><input type="range" id="bsize" min="4" max="300" value="60"><output id="bsizeO">60</output></div>
-    <div class="crow"><button class="btn" id="bclear" disabled>Restore layer</button></div>
-    <h2>Patch</h2>
-    <div class="ratios" id="ptool"><button class="chip" data-p="1">Patch tool</button></div>
-    <div class="crow"><button class="btn" id="pClear" disabled>Clear selection</button></div>
-    <p class="note" style="margin-top:6px">Paint over the spot you want to fix, then drag the painted area onto a clean part of the photo. The patch blends into its surroundings, and nothing outside it changes. Uses the Solid/Soft and Brush size settings above.</p>
-    <p class="note">Crop never changes your original file. Exports as JPEG, or PNG when erased areas leave transparency.</p>
     </div>
     <div class="pane" id="pane-color" role="tabpanel" hidden>
     <h2>Histogram</h2>
@@ -259,20 +278,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <label class="tg"><input type="checkbox" id="alv" checked> Auto levels (set black and white points)</label>
     <label class="tg"><input type="checkbox" id="awb"> Neutralize color cast</label>
     <button class="btn" id="rst" style="margin-top:14px;width:100%">Reset to look</button>
-    <p class="note">No filter shows your image exactly as uploaded. Pure math grading: white balance, filmic highlight rolloff, tone curve, split toning, film grain, halation and lens vignette. No AI. Export strips metadata. Double-click any slider to reset it. The grade applies to all layers together. AI Enhance runs a super-resolution model (ESRGAN) in your browser to double the resolution and sharpen detail without changing what's in the photo, up to 4800 px on the long side.</p>
     </div>
     <div class="pane" id="pane-body" role="tabpanel" hidden>
-    <h2>Body part</h2>
+    <h2>Person</h2>
+    <div class="people" id="people"></div>
+    <h2>Part</h2>
     <div class="ratios" id="bparts"></div>
-    <p class="note" style="margin-top:8px">Pick a part, then double-tap it on the photo. A slider then makes it slimmer or wider. Arms and legs: place one edit on each side.</p>
-    <h2>Edits</h2>
-    <div class="ratios" id="blist"></div>
-    <div id="bprops" hidden>
-      <div class="row" style="margin-top:8px"><label for="bwAmt">Slim / wide</label><input type="range" id="bwAmt" min="-100" max="100" value="0" class="slimwide"><output id="bwAmtO">0</output></div>
-      <div class="row"><label for="bwSize">Area size</label><input type="range" id="bwSize" min="30" max="250" value="100"><output id="bwSizeO">100</output></div>
-      <div class="crow"><button class="btn" id="bwDel">Delete edit</button><button class="btn" id="bwClear">Clear all</button></div>
-      <p class="note" style="margin-top:6px">Drag the circle on the photo to move the edit.</p>
-    </div>
+    <div class="row" style="margin-top:10px"><label for="bwAmt">Slim / wide</label><input type="range" id="bwAmt" min="-100" max="100" value="0" class="slimwide" disabled><output id="bwAmtO">0</output></div>
+    <div class="crow"><button class="btn" id="bBefore" disabled>Hold for before</button><button class="btn" id="bReset" disabled>Reset person</button></div>
     </div>
     <div class="pane" id="pane-frame" role="tabpanel" hidden>
     <h2>2 photos</h2>
@@ -283,7 +296,6 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div id="fslots"></div>
     <div class="row" style="margin-top:6px"><label for="fblend">Blend</label><input type="range" id="fblend" min="0" max="100" value="40"><output id="fblendO">40</output></div>
     <button class="btn pri" id="fApply" style="width:100%;margin-top:10px;justify-content:center" disabled>Apply frame</button>
-    <p class="note">Each photo fills its section and melts into the next through a soft gradient instead of a hard line. Uses your layers, and any extra layers stay on top. Applying replaces eraser edits on the framed photos. Double-tap a photo on the canvas to move it freely inside its section, and scroll or pinch to zoom it. Undo works as usual.</p>
     </div>
   </aside>
 </main>
@@ -446,10 +458,10 @@ function bil4(px,W,H,x,y,o){x=x<0?0:x>W-1.001?W-1.001:x;y=y<0?0:y>H-1.001?H-1.00
 function region(px,W,H,x0,y0,x1,y1){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));
  const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),b=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)b.set(px.subarray(((y0+y)*W+x0)*4,((y0+y)*W+x0+w)*4),y*w*4);return{b,x0,y0,w,h}}
 function applyWarps(px,W,H,warps,k){const o=[0,0,0,0];
- for(const q of warps){if(!q.amt)continue;const cx=q.x*k,cy=q.y*k,rx=q.rx*q.size*k,ry=q.ry*q.size*k,Rg=region(px,W,H,cx-rx-2,cy-ry-2,cx+rx+2,cy+ry+2);
-  const X0=Math.max(0,Math.floor(cx-rx)),X1=Math.min(W,Math.ceil(cx+rx)),Y0=Math.max(0,Math.floor(cy-ry)),Y1=Math.min(H,Math.ceil(cy+ry));
-  for(let y=Y0;y<Y1;y++){const dy=(y-cy)/ry;for(let x=X0;x<X1;x++){const dx=(x-cx)/rx,t2=dx*dx+dy*dy;if(t2>=1)continue;const wg=(1-t2)*(1-t2),f=1+q.amt*wg;
-   const sx=cx+(x-cx)/f,sy=q.uni?cy+(y-cy)/f:y;bil4(Rg.b,Rg.w,Rg.h,sx-Rg.x0,sy-Rg.y0,o);const i=(y*W+x)*4;px[i]=o[0];px[i+1]=o[1];px[i+2]=o[2];px[i+3]=o[3]}}}
+ for(const q of warps){if(!q.amt)continue;const cx=q.x*k,cy=q.y*k,rx=q.rx*q.size*k,ry=q.ry*q.size*k,RR=Math.max(rx,ry),Rg=region(px,W,H,cx-RR-2,cy-RR-2,cx+RR+2,cy+RR+2);
+  const ax=q.ax??0,ay=q.ay??1,X0=Math.max(0,Math.floor(cx-RR)),X1=Math.min(W,Math.ceil(cx+RR)),Y0=Math.max(0,Math.floor(cy-RR)),Y1=Math.min(H,Math.ceil(cy+RR));
+  for(let y=Y0;y<Y1;y++){const dy=y-cy;for(let x=X0;x<X1;x++){const dx=x-cx,u=dx*ax+dy*ay,v=-dx*ay+dy*ax,t2=(v/rx)*(v/rx)+(u/ry)*(u/ry);if(t2>=1)continue;const tt=Math.sqrt(t2),z=tt<.45?0:(tt-.45)/.55,wg=(1-z*z)*(1-z*z),f=1+q.amt*wg;
+   const v2=v/f,u2=q.uni?u/f:u,sx=cx+u2*ax-v2*ay,sy=cy+u2*ay+v2*ax;bil4(Rg.b,Rg.w,Rg.h,sx-Rg.x0,sy-Rg.y0,o);const i=(y*W+x)*4;px[i]=o[0];px[i+1]=o[1];px[i+2]=o[2];px[i+3]=o[3]}}}
  return px}
 function applyPatch(px,W,H,P,k){const{x0,y0,bw,bh,ox,oy,ma,mem,q,gw,gh}=P,o=[0,0,0,0];
  const Rg=region(px,W,H,(x0+ox)*k-2,(y0+oy)*k-2,(x0+bw+ox)*k+2,(y0+bh+oy)*k+2),X0=Math.max(0,Math.floor(x0*k)),X1=Math.min(W,Math.ceil((x0+bw)*k)),Y0=Math.max(0,Math.floor(y0*k)),Y1=Math.min(H,Math.ceil((y0+bh)*k));
@@ -556,7 +568,7 @@ const orig=on=>{if(showOrig===on)return;showOrig=on;$('#tag').style.display=on?'
 const cmp=$('#cmp');
 cmp.addEventListener('pointerdown',e=>{cmp.setPointerCapture(e.pointerId);orig(true)});
 ['pointerup','pointercancel'].forEach(t=>cmp.addEventListener(t,()=>orig(false)));
-cv.addEventListener('pointerdown',e=>{if(pan){panDown(e);return}if(tMode){endT(true);return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-body').hidden){bodyTap(e);return}frameTap(e)});
+cv.addEventListener('pointerdown',e=>{if(pan){panDown(e);return}if(tMode){endT(true);return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-frame').hidden){frameTap(e);return}if(!$('#pane-canvas').hidden)canvasTap(e)});
 addEventListener('pointerup',()=>orig(false));
 addEventListener('keydown',e=>{if(e.key==='\\'&&pv)orig(true)});
 addEventListener('keyup',e=>{if(e.key==='\\')orig(false)});
@@ -568,7 +580,7 @@ $('#ratios').innerHTML=RAT.map(([n],k)=>`<button class="chip${k===0?' on':''}" d
 let lc=null;
 const cbox=$('#crop'),rv=()=>{const v=RAT[ratio][1];return v<0&&lc?lc.F.w/lc.F.h:v>0?v:0};
 function syncCrop(){document.querySelectorAll('#ratios .chip').forEach((e,k)=>e.classList.toggle('on',k===ratio));
- $('#cropBtn').textContent=cropMode?'Done':'Crop layer';$('#cropBtn').classList.toggle('on',cropMode);$('#cropRst').textContent=cropMode?'Cancel':'Remove crop';
+ 
  cbox.style.display=cropMode?'block':'none';$('#cmp').style.display=pv&&!cropMode?'inline-flex':'none';setCursor()}
 function fit(){if(!lc)return;const r=rv(),F=lc.F,b=lc.box;if(!r)return;const cxm=b.x+b.w/2,cym=b.y+b.h/2;let w=b.w,h=w/r;if(h>b.h){h=b.h;w=h*r}
  if(w>F.w){w=F.w;h=w/r}if(h>F.h){h=F.h;w=h*r}let x=Math.min(F.x+F.w-w,Math.max(F.x,cxm-w/2)),y=Math.min(F.y+F.h-h,Math.max(F.y,cym-h/2));lc.box={x,y,w,h}}
@@ -582,17 +594,17 @@ function startCrop(){const L=layers[sel];if(!L){$('#status').textContent='Select
  const F=fullOf(L),ix=Math.max(L.x,0),iy=Math.max(L.y,0),iw=Math.min(L.x+L.w,pv.width)-ix,ih=Math.min(L.y+L.h,pv.height)-iy,vis=iw>12&&ih>12;
  lc={L,F,box:vis?{x:ix,y:iy,w:iw,h:ih}:{x:L.x,y:L.y,w:L.w,h:L.h},saved:{cr:{...L.cr},x:L.x,y:L.y,w:L.w,h:L.h}};
  Object.assign(L,{cr:{x:0,y:0,w:L.work.width,h:L.work.height},x:F.x,y:F.y,w:F.w,h:F.h});cropMode=true;syncCrop();recomp();
- $('#status').textContent='Cropping "'+L.name+'". Drag the box, then Done.';return true}
-function endCrop(apply){if(!lc){cropMode=false;syncCrop();return}const{L,F,box,saved}=lc;lc=null;cropMode=false;if(apply)L.frm=null;
+ $('#status').textContent='Crop';return true}
+function endCrop(apply){if(tool==='crop'){tool=null;toolUI()}if(!lc){cropMode=false;syncCrop();return}const{L,F,box,saved}=lc;lc=null;cropMode=false;if(apply)L.frm=null;
  if(apply){const sc=F.w/L.work.width;Object.assign(L,{cr:{x:(box.x-F.x)/sc,y:(box.y-F.y)/sc,w:box.w/sc,h:box.h/sc},x:box.x,y:box.y,w:box.w,h:box.h})}
  else Object.assign(L,saved);
  syncCrop();renderLayers();recomp();if(apply)commit();$('#status').textContent=apply?'Cropped "'+L.name+'"':'Crop cancelled'}
 const setMode=on=>{if(on)startCrop();else endCrop(true)};
-$('#cropBtn').addEventListener('click',()=>{if(pv)setMode(!cropMode)});
-$('#cropRst').addEventListener('click',()=>{if(!pv)return;if(cropMode){endCrop(false);return}const L=layers[sel];if(!L)return;
+$('#cropBtn').addEventListener('click',()=>{if(pv&&cropMode)endCrop(true);closeTool()});
+$('#cropRst').addEventListener('click',()=>{if(!pv)return;if(cropMode&&lc){lc.box={...lc.F};ratio=0;syncCrop();placeCrop();return}const L=layers[sel];if(!L)return;
  const F=fullOf(L);Object.assign(L,{cr:{x:0,y:0,w:L.work.width,h:L.work.height},x:F.x,y:F.y,w:F.w,h:F.h});ratio=0;syncCrop();renderLayers();recomp();commit();$('#status').textContent='Crop removed from "'+L.name+'"'});
 $('#ratios').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!pv)return;ratio=+b.dataset.k;if(!cropMode&&!startCrop())return;fit();syncCrop();placeCrop()});
-addEventListener('keydown',e=>{if(!cropMode)return;if(e.key==='Escape'){e.preventDefault();endCrop(false)}else if(e.key==='Enter'){e.preventDefault();endCrop(true)}});
+addEventListener('keydown',e=>{if(!cropMode)return;if(e.key==='Escape'){e.preventDefault();endCrop(false);closeTool()}else if(e.key==='Enter'){e.preventDefault();endCrop(true);closeTool()}});
 let drag=null;
 cbox.addEventListener('pointerdown',e=>{if(!lc)return;e.preventDefault();e.stopPropagation();cbox.setPointerCapture(e.pointerId);drag={h:e.target.dataset.h||'m',g:geo(),px:e.clientX,py:e.clientY,c:{...lc.box}}});
 cbox.addEventListener('pointermove',e=>{if(!drag||!lc)return;const{g,c}=drag,F=lc.F,X0=F.x,Y0=F.y,X1=F.x+F.w,Y1=F.y+F.h,dx=(e.clientX-drag.px)/g.k,dy=(e.clientY-drag.py)/g.k;
@@ -613,11 +625,11 @@ function setCursor(){cv.style.cursor=brush?'none':'';cv.style.touchAction=brush?
 function renderLayers(){
  const n=layers.length;$('#layers').innerHTML=layers.map((L,i)=>({L,i})).reverse().map(({L,i})=>`<div class="lyr${i===sel?' on':''}${L.vis?'':' off'} drag" data-i="${i}" role="option" aria-selected="${i===sel}"><span class="grip" title="Drag to reorder" aria-hidden="true"></span><canvas class="lth" width="80" height="80"></canvas><button class="lsel" data-a="sel">${esc(L.name)}<small>${n===1?'Only layer':i===n-1?'Top layer':i===0?'Bottom layer':'Layer '+(i+1)}</small></button><button class="lb ldel" data-a="del" aria-label="Delete ${esc(L.name)}">Delete</button></div>`).join('');
  document.querySelectorAll('.lyr').forEach(row=>{const L=layers[+row.dataset.i],c=row.querySelector('canvas'),g=c.getContext('2d'),src=L.cache;if(!src)return;const k=Math.min(80/L.cr.w,80/L.cr.h),w=L.cr.w*k,h=L.cr.h*k;dl(g,L,src,(80-w)/2,(80-h)/2,w,h);});
- if(!n)$('#layers').innerHTML='<p class="note" style="margin:4px 2px">Blank canvas. Add an image layer to start.</p>';
+ if(!n)$('#layers').innerHTML='<p class="note" style="margin:4px 2px">Blank canvas</p>';
  const L=layers[sel];$('#lprops').hidden=!L;
  if(L){$('#lop').value=Math.round(L.op*100);$('#lopO').textContent=Math.round(L.op*100);
   {const v=Math.round(L.w/pv.width*100);$('#lsz').value=v;$('#lszO').textContent=v}
-  $('#lhint').textContent=('"'+L.name+'" selected. Press T or Transform to move or resize it.')+' The eraser works on the selected layer.'}
+  }
  setCursor();try{renderSlots()}catch(e){}}
 $('#addf').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addImages(f)});
 function layerAct(a,i){const L=layers[i];if(!L)return false;
@@ -654,9 +666,9 @@ function startMove(e){e.preventDefault();cv.setPointerCapture(e.pointerId);const
 let brush=null,btype='solid',bsize=60,paint=null;
 const bcur=$('#bcur');
 const updB=()=>{$('#bclear').disabled=!pv};
-function syncBrush(){document.querySelectorAll('#bmode .chip').forEach(e=>e.classList.toggle('on',e.dataset.m===brush));
+function syncBrush(){document.querySelectorAll('#bmode .chip').forEach(e=>e.classList.toggle('on',e.dataset.m===emode));
  document.querySelectorAll('#btype .chip').forEach(e=>e.classList.toggle('on',e.dataset.t===btype));
- bcur.classList.toggle('soft',btype==='soft');if(!brush)bcur.style.display='none';setCursor()}
+ bcur.classList.toggle('soft',(patchOn?ptype:btype)==='soft');if(!brush&&!patchOn)bcur.style.display='none';setCursor()}
 function toPv(e){const g=geo();return{x:(e.clientX-g.ox)/g.k+(cropMode?0:crop.x),y:(e.clientY-g.oy)/g.k+(cropMode?0:crop.y),k:g.k}}
 function toLocal(L,p){const f=L.cr.w/L.w;return{x:L.cr.x+(p.x-L.x)*f,y:L.cr.y+(p.y-L.y)*f,f}}
 function dab(L,x,y,r){const g=L.mask.getContext('2d');g.save();g.globalCompositeOperation=brush==='restore'?'destination-out':'source-over';
@@ -665,14 +677,14 @@ function dab(L,x,y,r){const g=L.mask.getContext('2d');g.save();g.globalComposite
 const afterPaint=L=>{if(!fraf)fraf=requestAnimationFrame(fastFrame)};
 function startPaint(e){if(!pv)return;const L=layers[sel];if(!L||!L.vis)return;L.frm=null;e.preventDefault();cv.setPointerCapture(e.pointerId);clearTimeout(settle);if(!fastOk(L))prepFast(L);
  const p=toPv(e),q=toLocal(L,p),r=bsize/2/p.k*q.f;paint={L,x:q.x,y:q.y,r};dab(L,q.x,q.y,r);updB();afterPaint(L)}
-function moveCur(e){if(!brush&&!patchOn)return;const sr=stage.getBoundingClientRect();Object.assign(bcur.style,{display:'block',left:e.clientX-sr.left+'px',top:e.clientY-sr.top+'px',width:bsize+'px',height:bsize+'px'})}
+function moveCur(e){if(!brush&&!patchOn)return;const sr=stage.getBoundingClientRect();Object.assign(bcur.style,{display:'block',left:e.clientX-sr.left+'px',top:e.clientY-sr.top+'px',width:(patchOn?psz:bsize)+'px',height:(patchOn?psz:bsize)+'px'})}
 cv.addEventListener('pointermove',e=>{moveCur(e);
  if(mv){mv.L.x=mv.x+(e.clientX-mv.px)/mv.k;mv.L.y=mv.y+(e.clientY-mv.py)/mv.k;tPreview(mv.L);return}
  if(!paint)return;const L=paint.L,q=toLocal(L,toPv(e)),d=Math.hypot(q.x-paint.x,q.y-paint.y),sp=Math.max(1,paint.r/(btype==='soft'?6:4));
  if(d<sp)return;for(let t=sp;t<=d;t+=sp)dab(L,paint.x+(q.x-paint.x)*t/d,paint.y+(q.y-paint.y)*t/d,paint.r);paint.x=q.x;paint.y=q.y;afterPaint(L)});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(mv){mv=null;commit()}if(paint){const L=paint.L;paint=null;snapMask(L);commit();clearTimeout(settle);settle=setTimeout(()=>{if(!paint)maskChanged(L)},450)}}));
 cv.addEventListener('pointerleave',()=>{bcur.style.display='none'});
-$('#bmode').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!pv)return;brush=brush===b.dataset.m?null:b.dataset.m;if(brush&&cropMode)setMode(false);syncBrush();schedPrep()});
+$('#bmode').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;emode=b.dataset.m;if(tool==='erase')brush=emode;syncBrush();schedPrep()});
 $('#btype').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;btype=b.dataset.t;syncBrush()});
 $('#bsize').addEventListener('input',e=>{bsize=+e.target.value;$('#bsizeO').textContent=bsize});
 $('#bclear').addEventListener('click',()=>{const L=layers[sel];if(!L)return;const g=L.mask.getContext('2d');g.clearRect(0,0,L.mask.width,L.mask.height);snapMask(L);maskChanged(L);commit()});
@@ -681,11 +693,11 @@ $('#bclear').addEventListener('click',()=>{const L=layers[sel];if(!L)return;cons
 let tMode=null,tdrag=null;const tbox=$('#tbox');
 function placeT(){if(!tMode){tbox.style.display='none';return}const L=tMode.L,g=geo(),sr=stage.getBoundingClientRect(),R=curR(),k=g.k;
  Object.assign(tbox.style,{display:'block',left:(g.ox-sr.left+(L.x-R.x)*k)+'px',top:(g.oy-sr.top+(L.y-R.y)*k)+'px',width:L.w*k+'px',height:L.h*k+'px'})}
-const syncT=()=>{$('#tBtn').textContent=tMode?'Apply transform':'Transform (T)';$('#tCancel').hidden=!tMode};
+const syncT=()=>{};
 function startT(){if(!pv)return;let L=layers[sel];
  if(!L){const i=layers.length-1;if(i<0){$('#status').textContent='Add an image layer first';return}sel=i;L=layers[i];renderLayers()}
  if(cropMode)setMode(false);if(brush){brush=null;syncBrush()}
- tMode={L,o:{x:L.x,y:L.y,w:L.w,h:L.h}};syncT();placeT();$('#status').textContent='Drag corners to resize, Shift for free ratio. Enter applies, Esc cancels.'}
+ tMode={L,o:{x:L.x,y:L.y,w:L.w,h:L.h}};syncT();placeT();$('#status').textContent='Transform'}
 function endT(apply){if(!tMode)return;const L=tMode.L;if(!apply)Object.assign(L,tMode.o);else L.frm=null;tMode=null;tdrag=null;syncT();placeT();renderLayers();
  if(apply)commit();clearTimeout(settle);compDirty=true;queue(false);$('#status').textContent=apply?'Transform applied':'Transform cancelled'}
 tbox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tbox.setPointerCapture(e.pointerId);const L=tMode.L;
@@ -703,12 +715,7 @@ tbox.addEventListener('pointermove',e=>{if(!tdrag||!tMode)return;const L=tMode.L
   L.x=x0;L.y=y0;L.w=w;L.h=hh}
  tPreview(L)});
 ['pointerup','pointercancel'].forEach(t=>tbox.addEventListener(t,()=>{tdrag=null}));
-$('#tBtn').addEventListener('click',()=>{tMode?endT(true):startT()});
-$('#tCancel').addEventListener('click',()=>endT(false));
-addEventListener('keydown',e=>{const a=document.activeElement,typing=a&&a.tagName==='INPUT'&&a.type==='text';if(typing)return;const k=e.key.toLowerCase();
- if(k==='t'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat){e.preventDefault();tMode?endT(true):startT()}
- else if(tMode&&k==='enter'){e.preventDefault();endT(true)}
- else if(tMode&&k==='escape'){e.preventDefault();endT(false)}});
+addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k==='enter'){e.preventDefault();endT(true)}else if(k==='escape'){e.preventDefault();endT(false)}});
 
 // history (undo / redo)
 let hst=[],hix=-1;
@@ -723,7 +730,7 @@ function restore(h){
  layers=h.layers.map(e=>{const L=e.L;if(L.patches!==e.pk||JSON.stringify(L.warps)!==e.wj){L.patches=e.pk;L.warps=JSON.parse(e.wj);buildWW(L);updCache(L)}Object.assign(L,{cr:{...e.cr},x:e.x,y:e.y,w:e.w,h:e.h,op:e.op,vis:e.vis});
   if(L.snap!==e.m){L.mask.getContext('2d').putImageData(e.m,0,0);L.snap=e.m;updCache(L)}return L});
  sel=Math.min(h.sel,layers.length-1);renderLayers();clearTimeout(settle);fast=null;fastT=null;compDirty=true;queue(true);
- $('#status').textContent=Math.round(crop.w*FW/pv.width)+' × '+Math.round(crop.h*FH/pv.height);schedPrep()}
+ $('#status').textContent=Math.round(crop.w*FW/pv.width)+' × '+Math.round(crop.h*FH/pv.height);schedPrep();if(!$('#pane-body').hidden){bfast=null;syncBodyUI()}}
 const undoH=()=>{if(pan)endPan();if(tMode)endT(false);if(hix>0){hix--;restore(hst[hix]);updH()}},redoH=()=>{if(pan)endPan();if(tMode)endT(false);if(hix<hst.length-1){hix++;restore(hst[hix]);updH()}};
 $('#undoB').addEventListener('click',undoH);$('#redoB').addEventListener('click',redoH);
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type==='text')return;
@@ -798,10 +805,10 @@ function drawPreviews(){const asp=pv?pv.width/pv.height:4/3;if(asp===fAsp)return
   c.width=W;c.height=H;const g=c.getContext('2d'),b=Math.min(W,H)*.22,G=frameGeom(f,W,H,b);g.clearRect(0,0,W,H);
   G.forEach(({E,fades},i)=>{const o=mkC(W,H),q=o.getContext('2d');q.fillStyle=FC[i];q.fillRect(E.x,E.y,E.w,E.h);q.globalCompositeOperation='destination-out';fades.forEach(fd=>paintFade(q,fd,b,E));g.drawImage(o,0,0)})})}
 function renderSlots(){const box=$('#fslots');if(!box)return;const f=FL[fsel],n=layers.length;
- if(!f){box.innerHTML='<p class="fneed">Pick a layout above.</p>';$('#fApply').disabled=true;return}
+ if(!f){box.innerHTML='';$('#fApply').disabled=true;return}
  fslots=fslots.slice(0,3).map((v,i)=>v<n?v:Math.min(i,n-1));for(let i=0;fslots.length<3&&i<Math.max(n,3);i++)if(!fslots.includes(i))fslots.push(Math.min(i,Math.max(0,n-1)));
  const ths=k=>layers.map((L,i)=>({L,i})).reverse().map(({L,i})=>`<button class="fth${i===fslots[k]?' on':''}" data-s="${k}" data-i="${i}" style="--c:${FC[k]}" title="${esc(L.name)}" aria-label="Photo ${k+1}: ${esc(L.name)}" aria-pressed="${i===fslots[k]}"><canvas width="112" height="112"></canvas></button>`).join('');
- let h=n<f.k?`<p class="fneed">This layout needs ${f.k} photos, you have ${n}. <label for="addf">Add images</label></p>`:'';
+ let h=n<f.k?`<p class="fneed">Needs ${f.k} photos. <label for="addf">Add images</label></p>`:'';
  if(n)h+=Array.from({length:f.k},(_,k)=>`<div class="fslot2"><span><i style="background:${FC[k]}"></i>Photo ${k+1}</span><div class="fthumbs">${ths(k)}</div></div>`).join('');
  box.innerHTML=h;box.querySelectorAll('.fth').forEach(bt=>{const L=layers[+bt.dataset.i],c=bt.firstElementChild,g=c.getContext('2d'),w=L.ww||L.work,k=Math.max(112/w.width,112/w.height);g.drawImage(w,(112-w.width*k)/2,(112-w.height*k)/2,w.width*k,w.height*k)});$('#fApply').disabled=!pv||n<f.k}
 function renderFrame(){drawPreviews();document.querySelectorAll('.fcard').forEach(c=>c.classList.toggle('on',+c.dataset.f===fsel));renderSlots()}
@@ -831,14 +838,14 @@ const frmOk=L=>L&&L.frm&&L.vis&&Math.abs(L.x-L.frm.E.x)<.5&&Math.abs(L.y-L.frm.E
 const inE=(E,p)=>p.x>=E.x&&p.x<=E.x+E.w&&p.y>=E.y&&p.y<=E.y+E.h;
 function hitFrame(p){let any=null;for(let i=layers.length-1;i>=0;i--){const L=layers[i];if(!frmOk(L)||!inE(L.frm.E,p))continue;if(L.frm.fades.every(f=>f.nx*p.x+f.ny*p.y>=f.c))return L;any=any||L}return any}
 function frameTap(e){if($('#pane-frame').hidden||cropMode||!pv)return;const now=performance.now(),p=toPv(e);
- if(ptap&&now-ptap.t<350&&Math.hypot(e.clientX-ptap.x,e.clientY-ptap.y)<24){ptap=null;const L=hitFrame(p);if(L)startPan(L);else $('#status').textContent='Double-tap a photo placed by a frame to reposition it'}
+ if(ptap&&now-ptap.t<350&&Math.hypot(e.clientX-ptap.x,e.clientY-ptap.y)<24){ptap=null;const L=hitFrame(p);if(L)startPan(L);}
  else ptap={t:now,x:e.clientX,y:e.clientY}}
 function startPan(L){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const i=layers.indexOf(L),R=curR(),E=L.frm.E,p=eff(st.v,st.str/100);p.vig=0;
  const w=L.ww||L.work,d=w.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w.width,w.height),o=new ImageData(w.width,w.height);grade(d.data,o.data,w.width,w.height,p,A,halo(d.data,w.width,w.height));
  const S=mkC(w.width,w.height);S.getContext('2d').putImageData(o,0,0);
  const Mc=mkC(Math.max(1,Math.ceil(E.w)),Math.max(1,Math.ceil(E.h))),mg=Mc.getContext('2d');mg.translate(-E.x,-E.y);L.frm.fades.forEach(f=>paintFade(mg,f,L.frm.b,E));
  pan={L,S,Mc,t:mkC(Mc.width,Mc.height),B:gradeTo(R,{filter:X=>layers.indexOf(X)<i}),U:gradeTo(R,{filter:X=>layers.indexOf(X)>i})};
- sel=i;renderLayers();lockScroll(true);placeP();panFrame();$('#status').textContent='Drag to move, scroll or pinch to zoom. Double-tap or Esc to finish.'}
+ sel=i;renderLayers();lockScroll(true);placeP();panFrame();$('#status').textContent='Reposition'}
 const gc=$('#ghost');
 const fullP=L=>{const E=L.frm.E,c=L.cr,sc=L.w/c.w;return{x:E.x-c.x*sc,y:E.y-c.y*sc,w:L.work.width*sc,h:L.work.height*sc}};
 function drawGhost(){if(!pan){gc.style.display='none';return}const L=pan.L,E=L.frm.E,F=fullP(L),g=geo(),sr=stage.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.round(sr.width*dpr),H=Math.round(sr.height*dpr);
@@ -873,10 +880,26 @@ function endPan(){if(!pan)return;const L=pan.L,f=L.frm,E=f.E,sc=L.w/L.cr.w,chang
 addEventListener('keydown',e=>{if(pan&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();endPan()}});
 new ResizeObserver(()=>placeP()).observe(stage);
 
+// tools: crop, eraser, patch (one at a time; controls show only for the active tool)
+let tool=null,emode='erase',ctap=null;
+function toolUI(){document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool));['crop','erase','patch'].forEach(k=>$('#tp-'+k).hidden=k!==tool)}
+function closeTool(){if(tool==='erase')brush=null;if(tool==='patch'){patchOn=false;pt=null}tool=null;toolUI();syncBrush();syncPatch();compDirty=true;queue(false)}
+function setTool(t){if(!pv)return;if(tool===t){if(t==='crop'&&cropMode)endCrop(true);closeTool();return}
+ if(tool==='crop'&&cropMode)endCrop(true);if(tool)closeTool();if(tMode)endT(true);if(pan)endPan();
+ tool=t;toolUI();if(t==='crop'&&!startCrop()){tool=null;toolUI();return}if(t==='erase')brush=emode;if(t==='patch')patchOn=true;
+ syncBrush();syncPatch();schedPrep();compDirty=true;queue(false)}
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.tool)});
+function layerAt(p){for(let i=layers.length-1;i>=0;i--){const L=layers[i];if(!L.vis||!inE(L,p))continue;const q=toLocal(L,p);
+ if(q.x<0||q.y<0||q.x>=L.cache.width||q.y>=L.cache.height)continue;if(L.cache.getContext('2d',{willReadFrequently:true}).getImageData(q.x|0,q.y|0,1,1).data[3]>10)return L}return null}
+function canvasTap(e){if(!pv||cropMode||tool)return;const now=performance.now();
+ if(ctap&&now-ctap.t<350&&Math.hypot(e.clientX-ctap.x,e.clientY-ctap.y)<24){ctap=null;const L=layerAt(toPv(e));if(!L)return;sel=layers.indexOf(L);renderLayers();startT()}
+ else ctap={t:now,x:e.clientX,y:e.clientY}}
+
 // patch: paint an area, drag it onto a clean spot, then a seamless (gradient-domain) blend fixes only that area
-let patchOn=false,pt=null,pbase=null,praf2=0;
-function syncPatch(){document.querySelector('#ptool .chip').classList.toggle('on',patchOn);$('#pClear').disabled=!(pt&&pt.has);if(patchOn){cv.style.cursor='crosshair';cv.style.touchAction='none'}else setCursor();if(!patchOn)bcur.style.display='none'}
-$('#ptool').addEventListener('click',()=>{if(!pv)return;patchOn=!patchOn;if(patchOn){if(brush){brush=null;syncBrush()}if(tMode)endT(true);if(cropMode)endCrop(true);$('#status').textContent='Paint over the spot to fix'}else pt=null;syncPatch();compDirty=true;queue(false)});
+let patchOn=false,pt=null,pbase=null,praf2=0,ptype='solid',psz=40;
+function syncPatch(){document.querySelectorAll('#ptype .chip').forEach(e=>e.classList.toggle('on',e.dataset.t===ptype));bcur.classList.toggle('soft',(patchOn?ptype:btype)==='soft');$('#pClear').disabled=!(pt&&pt.has);if(patchOn){cv.style.cursor='crosshair';cv.style.touchAction='none'}else setCursor();if(!patchOn)bcur.style.display='none'}
+$('#ptype').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ptype=b.dataset.t;syncPatch()});
+$('#psize').addEventListener('input',e=>{psz=+e.target.value;$('#psizeO').textContent=psz});
 $('#pClear').addEventListener('click',()=>{if(!pt)return;pt.sel.getContext('2d').clearRect(0,0,pt.sel.width,pt.sel.height);pt.has=false;syncPatch();queue(false)});
 function newPt(L){const w=L.work.width,h=L.work.height;pt={L,sel:mkC(w,h),tmp:mkC(w,h),has:false,off:{x:0,y:0}}}
 function patchAfterRender(){if(!pbase||pbase.width!==cv.width||pbase.height!==cv.height)pbase=mkC(cv.width,cv.height);const g=pbase.getContext('2d');g.clearRect(0,0,pbase.width,pbase.height);g.drawImage(cv,0,0);patchOverlay()}
@@ -887,20 +910,20 @@ function patchOverlay(){praf2=0;if(!pt||!pt.has||!pbase)return;const L=pt.L,W=cv
   cx.globalAlpha=L.op;dl(cx,L,t,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1;tint(.35);dl(cx,L,t,(L.x-R.x+pt.off.x*sc)*s,(L.y-R.y+pt.off.y*sc)*s,L.w*s,L.h*s)}
  else{tint(.45);dl(cx,L,t,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s)}}
 const pframe=()=>{if(!praf2)praf2=requestAnimationFrame(patchOverlay)};
-function pdab(x,y,r){const g=pt.sel.getContext('2d');if(btype==='solid')g.fillStyle='#fff';else{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr}
+function pdab(x,y,r){const g=pt.sel.getContext('2d');if(ptype==='solid')g.fillStyle='#fff';else{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr}
  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
 function prepPatchSprite(){const L=pt.L,w=L.work.width,h=L.work.height,src=(L.ww||L.work).getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,p=eff(st.v,st.str/100);p.vig=0;
  const o=new ImageData(w,h);grade(src,o.data,w,h,p,A,halo(src,w,h));pt.G=mkC(w,h);pt.G.getContext('2d').putImageData(o,0,0)}
 function patchDown(e){if(!pv)return;const L0=layers[sel];if(!L0||!L0.vis){$('#status').textContent='Select a visible layer to patch';return}
  if(!pt||pt.L!==L0)newPt(L0);if(!pbase)patchAfterRender();e.preventDefault();cv.setPointerCapture(e.pointerId);const p=toPv(e),q=toLocal(pt.L,p),g=geo();
  const a=pt.has&&q.x>=0&&q.y>=0&&q.x<pt.sel.width&&q.y<pt.sel.height?pt.sel.getContext('2d',{willReadFrequently:true}).getImageData(q.x|0,q.y|0,1,1).data[3]:0;
- if(a>70){prepPatchSprite();pt.drag={px:e.clientX,py:e.clientY,k:g.k*(pt.L.w/pt.L.cr.w)};pt.off={x:0,y:0};bcur.style.display='none';$('#status').textContent='Drag onto a clean area, then let go';return}
- pt.paint={x:q.x,y:q.y,r:bsize/2/g.k*q.f};pdab(q.x,q.y,pt.paint.r);pt.has=true;syncPatch();pframe()}
+ if(a>70){prepPatchSprite();pt.drag={px:e.clientX,py:e.clientY,k:g.k*(pt.L.w/pt.L.cr.w)};pt.off={x:0,y:0};bcur.style.display='none';return}
+ pt.paint={x:q.x,y:q.y,r:psz/2/g.k*q.f};pdab(q.x,q.y,pt.paint.r);pt.has=true;syncPatch();pframe()}
 cv.addEventListener('pointermove',e=>{if(!patchOn||!pt)return;
  if(pt.drag){pt.off={x:(e.clientX-pt.drag.px)/pt.drag.k,y:(e.clientY-pt.drag.py)/pt.drag.k};pframe();return}
  if(!pt.paint)return;const q=toLocal(pt.L,toPv(e)),P=pt.paint,d=Math.hypot(q.x-P.x,q.y-P.y),sp=Math.max(1,P.r/5);if(d<sp)return;
  for(let t=sp;t<=d;t+=sp)pdab(P.x+(q.x-P.x)*t/d,P.y+(q.y-P.y)*t/d,P.r);P.x=q.x;P.y=q.y;pframe()});
-['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(!pt)return;if(pt.paint){pt.paint=null;$('#status').textContent='Now drag the blue area onto a clean spot'}
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(!pt)return;if(pt.paint){pt.paint=null}
  if(pt.drag){const o=pt.off;pt.drag=null;if(Math.hypot(o.x,o.y)>1)applyPatchNow();else pframe()}}));
 function applyPatchNow(){const L=pt.L,w=L.work.width,h=L.work.height,ox=Math.round(pt.off.x),oy=Math.round(pt.off.y),sd=pt.sel.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(sd[(y*w+x)*4+3]>5){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
@@ -915,50 +938,69 @@ function applyPatchNow(){const L=pt.L,w=L.work.width,h=L.work.height,ox=Math.rou
  const it=Math.min(700,Math.max(80,3*Math.max(gw,gh)));
  for(let k=0;k<it;k++)for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const g=gy*gw+gx;if(!ins[g])continue;const l=gx>0?g-1:g,rr=gx<gw-1?g+1:g,u=gy>0?g-gw:g,d=gy<gh-1?g+gw:g;
   for(let c=0;c<3;c++){const m=mem[c],v=(m[l]+m[rr]+m[u]+m[d])*.25;m[g]+=1.85*(v-m[g])}}
- L.patches=[...L.patches,{x0,y0,bw,bh,ox,oy,ma,mem,q,gw,gh}];buildWW(L);updCache(L);
- pt.sel.getContext('2d').clearRect(0,0,w,h);pt.has=false;pt.G=null;syncPatch();fast=null;fastT=null;recomp();renderLayers();commit();$('#status').textContent='Patched. Paint another spot or turn the tool off.'}
+ L.patches=[...L.patches,{x0,y0,bw,bh,ox,oy,ma,mem,q,gw,gh}];L.people=null;buildWW(L);updCache(L);
+ pt.sel.getContext('2d').clearRect(0,0,w,h);pt.has=false;pt.G=null;syncPatch();fast=null;fastT=null;recomp();renderLayers();commit();$('#status').textContent='Patched'}
 
-// body: double-tap a part, then slim or widen it with a smooth local warp
-const BP=[['Head',1,.09,.11],['Nose',1,.03,.03],['Body',0,.14,.2],['Hips',0,.15,.09],['Arms',0,.05,.15],['Legs',0,.07,.22]];
-let bpart=0,bsel=null,btap=null,bfast=null,bdrag=null,braf=0;const bmk=$('#bmk');
-$('#bparts').innerHTML=BP.map((p,k)=>`<button class="chip${k===0?' on':''}" data-k="${k}">${p[0]}</button>`).join('');
-$('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;bpart=+b.dataset.k;document.querySelectorAll('#bparts .chip').forEach((c,k)=>c.classList.toggle('on',k===bpart))});
-const allWarps=()=>layers.flatMap(L=>L.warps.map((q,i)=>({L,q,i})));
-function renderBody(){const W=allWarps();
- $('#blist').innerHTML=W.length?W.map(({L,q},n)=>`<button class="chip${bsel&&bsel.q===q?' on':''}" data-n="${n}">${q.part}${layers.length>1?' · '+esc(L.name):''}</button>`).join(''):'<p class="note" style="margin:0">No edits yet.</p>';
- const on=bsel&&layers.includes(bsel.L)&&bsel.L.warps.includes(bsel.q);if(!on)bsel=null;$('#bprops').hidden=!bsel;
- if(bsel){const v=Math.round(bsel.q.amt/.45*100),z=Math.round(bsel.q.size*100);$('#bwAmt').value=v;$('#bwAmtO').textContent=(v>0?'+':'')+v;$('#bwSize').value=z;$('#bwSizeO').textContent=z}
- placeMarkers()}
-function w2s(L,x,y){const g=geo(),sr=stage.getBoundingClientRect(),R=curR(),sc=L.w/L.cr.w;return{x:g.ox-sr.left+(L.x+(x-L.cr.x)*sc-R.x)*g.k,y:g.oy-sr.top+(L.y+(y-L.cr.y)*sc-R.y)*g.k,k:sc*g.k}}
-function placeMarkers(){if($('#pane-body').hidden||!pv){bmk.innerHTML='';return}const W=allWarps();
- if(bmk.children.length!==W.length)bmk.innerHTML=W.map((_,n)=>`<div data-n="${n}"><span></span></div>`).join('');
- W.forEach(({L,q},n)=>{const d=bmk.children[n],p=w2s(L,q.x,q.y);d.className=bsel&&bsel.q===q?'on':'';d.firstElementChild.textContent=q.part+(q.amt?(q.amt>0?' +':' ')+Math.round(q.amt/.45*100):'');
-  Object.assign(d.style,{left:p.x+'px',top:p.y+'px',width:2*q.rx*q.size*p.k+'px',height:2*q.ry*q.size*p.k+'px'})})}
-function bodyTarget(p){const S=layers[sel];if(S&&S.vis&&inE(S,p))return S;for(let i=layers.length-1;i>=0;i--){const L=layers[i];if(L.vis&&inE(L,p))return L}return null}
-function bodyTap(e){if(!pv||cropMode)return;const now=performance.now();
- if(btap&&now-btap.t<350&&Math.hypot(e.clientX-btap.x,e.clientY-btap.y)<24){btap=null;const p=toPv(e),L=bodyTarget(p);if(!L){$('#status').textContent='Double-tap on a photo';return}
-  const lp=toLocal(L,p),[part,uni,fx,fy]=BP[bpart],base=Math.min(L.cr.h,L.cr.w*1.6),q={part,uni:!!uni,x:lp.x,y:lp.y,rx:base*fx,ry:base*fy,amt:0,size:1};
-  L.warps=[...L.warps,q];bsel={L,q};sel=layers.indexOf(L);bfast=null;renderLayers();renderBody();commit();$('#status').textContent=part+' added. Move the slider to slim or widen it.'}
- else btap={t:now,x:e.clientX,y:e.clientY}}
+// body: AI pose detection (MoveNet multipose) finds people and joints; pick a person and a part, the slider reshapes it
+const BPARTS=['Head','Nose','Body','Hips','Arms','Legs'];
+let bperson=null,bpart=null,bfast=null,braf=0,bnone=false,mnModel=null,ball=[];const bmk=$('#bmk');
+$('#bparts').innerHTML=BPARTS.map(p=>`<button class="chip" data-p="${p}" disabled>${p}</button>`).join('');
+function loadScript(src,ok){return new Promise((res,rej)=>{if(ok())return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(sc)})}
+async function poseModel(){if(mnModel)return mnModel;await loadTf();await loadScript('movenet-mp.js',()=>window.__movenetMP);try{await tf.setBackend('webgl')}catch(e){}await tf.ready();
+ const M=window.__movenetMP,bs=atob(M.b),u8=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);mnModel=await tf.loadGraphModel(tf.io.fromMemory({modelTopology:M.t,weightSpecs:M.s,weightData:u8.buffer}));return mnModel}
+async function detectPeople(L){if(L.people)return L.people;const m=await poseModel(),w=L.work.width,h=L.work.height,S=256,k=S/Math.max(w,h);
+ const z=mkC(w,h);z.getContext('2d').putImageData(new ImageData(editedPixels(L,false),w,h),0,0);
+ const c=mkC(S,S),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,S,S);g.drawImage(z,0,0,w*k,h*k);
+ const d=g.getImageData(0,0,S,S).data,inp=new Int32Array(S*S*3);for(let i=0,j=0;i<d.length;i+=4,j+=3){inp[j]=d[i];inp[j+1]=d[i+1];inp[j+2]=d[i+2]}
+ const t=tf.tensor4d(inp,[1,S,S,3],'int32'),out=m.execute(t),o=await out.data();t.dispose();out.dispose();const ppl=[];
+ for(let p=0;p<6;p++){const r=o.slice(p*56,p*56+56);if(r[55]<.2)continue;const kp=[];for(let j=0;j<17;j++)kp.push({x:r[j*3+1]*S/k,y:r[j*3]*S/k,s:r[j*3+2]});
+  ppl.push({kp,box:{x0:r[52]*S/k,y0:r[51]*S/k,x1:r[54]*S/k,y1:r[53]*S/k},score:r[55]})}
+ ppl.sort((a,b)=>a.box.x0-b.box.x0);ppl.forEach((P,i)=>P.id=i);L.people=ppl;return ppl}
+const KPI={nose:0,leye:1,reye:2,lear:3,rear:4,lsho:5,rsho:6,lelb:7,relb:8,lwri:9,rwri:10,lhip:11,rhip:12,lknee:13,rknee:14,lank:15,rank:16};
+function partWarps(P,part){const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.25?p:null},D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),M=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),bw=P.box.x1-P.box.x0;
+ const ls=g('lsho'),rs=g('rsho'),lh=g('lhip'),rh=g('rhip'),sw=ls&&rs?D(ls,rs):bw*.45,hw=lh&&rh?D(lh,rh):sw*.8,axis=(a,b)=>{const L=D(a,b)||1;return{ax:(b.x-a.x)/L,ay:(b.y-a.y)/L}};
+ const W=[],add=o=>W.push({part,pid:P.id,amt:0,size:1,...o});
+ if(part==='Head'||part==='Nose'){const pts=['nose','leye','reye','lear','rear'].map(g).filter(Boolean);if(pts.length){
+  const c={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length},le=g('lear'),re=g('rear'),ly=g('leye'),ry=g('reye'),base=le&&re?D(le,re):ly&&ry?D(ly,ry)*2.2:sw*.5;
+  if(part==='Head')add({x:c.x,y:c.y-base*.15,rx:base*1.05,ry:base*1.3,uni:true});else{const n=g('nose');if(n)add({x:n.x,y:n.y,rx:base*.24,ry:base*.24,uni:true})}}}
+ const torso=ls&&rs?M(ls,rs):null,hipc=lh&&rh?M(lh,rh):null;
+ if(part==='Body'&&torso){const bot=hipc||{x:torso.x,y:torso.y+sw*1.3},c=M(torso,bot),A=axis(torso,bot);add({x:c.x,y:c.y,rx:sw*.75,ry:D(torso,bot)*.68,...A})}
+ if(part==='Hips'&&hipc){const A=torso?axis(torso,hipc):{ax:0,ay:1};add({x:hipc.x+A.ax*hw*.15,y:hipc.y+A.ay*hw*.15,rx:hw*1.15,ry:hw*.8,...A})}
+ if(part==='Arms')[['lsho','lelb','lwri'],['rsho','relb','rwri']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:sw*.22,ry:D(s0,e)*.62,...axis(s0,e)})});
+ if(part==='Legs')[['lhip','lknee','lank'],['rhip','rknee','rank']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:hw*.42,ry:D(s0,e)*.62,...axis(s0,e)})});
+ return W}
+const curPartWarps=()=>bperson&&bpart?bperson.L.warps.filter(q=>q.pid===bperson.P.id&&q.part===bpart):[];
+const pnote=t=>$('#people').innerHTML='<p class="note" style="margin:0">'+t+'</p>';
+async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if(!pv||!Ls.length){pnote('No photo');ball=[];bperson=null;return syncBodyUI()}
+ if(Ls.some(L=>!L.people)){pnote('Finding people…');try{for(const L of Ls)await detectPeople(L)}catch(err){pnote('Person finder unavailable');return}}
+ ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));
+ if(!ball.length){pnote('No people found');bperson=null;return syncBodyUI()}
+ if(bperson&&!ball.some(a=>a.L===bperson.L&&a.P===bperson.P))bperson=null;
+ $('#people').innerHTML=ball.map(({P},n)=>`<button class="pp${bperson&&bperson.P===P?' on':''}" data-n="${n}" aria-pressed="${!!(bperson&&bperson.P===P)}"><canvas width="136" height="168"></canvas><span>Person ${n+1}</span></button>`).join('');
+ $('#people').querySelectorAll('.pp').forEach((b,n)=>{const{L,P}=ball[n],g=b.firstElementChild.getContext('2d'),src=L.ww||L.work,bx=P.box,pw=(bx.x1-bx.x0)*1.15,ph=(bx.y1-bx.y0)*1.08,k=Math.min(136/pw,168/ph),cxp=(bx.x0+bx.x1)/2,cyp=(bx.y0+bx.y1)/2;
+  g.drawImage(src,cxp-68/k,cyp-84/k,136/k,168/k,0,0,136,168)});
+ syncBodyUI()}
+function syncBodyUI(){document.querySelectorAll('#bparts .chip').forEach(c=>{const ok=!!bperson&&partWarps(bperson.P,c.dataset.p).length>0;c.disabled=!ok;c.classList.toggle('on',ok&&c.dataset.p===bpart)});
+ if(bperson&&bpart&&!partWarps(bperson.P,bpart).length)bpart=null;const W=curPartWarps(),v=W.length?Math.round(W[0].amt/.3*100):0,on=!!(bperson&&bpart);
+ $('#bwAmt').disabled=!on;$('#bwAmt').value=v;$('#bwAmtO').textContent=(v>0?'+':'')+v;
+ $('#bBefore').disabled=!(bperson&&bperson.L.warps.some(q=>q.amt));$('#bReset').disabled=!(bperson&&bperson.L.warps.some(q=>q.pid===bperson.P.id))}
+$('#people').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)return;const it=ball[+b.dataset.n];if(!it)return;bperson=it;sel=layers.indexOf(it.L);bfast=null;renderLayers();
+ document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI()});
+$('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;bpart=b.dataset.p;syncBodyUI()});
 function prepBody(L){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,base=editedPixels(L,false),p=eff(st.v,st.str/100);p.vig=0;
  const G=new Uint8ClampedArray(w*h*4);grade(base,G,w,h,p,A,halo(base,w,h));bfast={L,G,c:mkC(w,h),B:gradeTo(curR(),{skip:L})}}
-function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.width,h=L.work.height,px=applyWarps(F.G.slice(),w,h,L.warps,1),g=F.c.getContext('2d');
+function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,L.warps,1),g=F.c.getContext('2d');
  g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
- const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1;placeMarkers()}
-function bodyLive(){if(!bsel)return;if(!bfast||bfast.L!==bsel.L)prepBody(bsel.L);if(!braf)braf=requestAnimationFrame(bodyFrame)}
-function bodyBake(){if(!bsel)return;const L=bsel.L;buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();renderBody();commit()}
-$('#blist').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!b.dataset.n)return;const it=allWarps()[+b.dataset.n];bsel={L:it.L,q:it.q};renderBody()});
-$('#bwAmt').addEventListener('input',e=>{if(!bsel)return;const v=+e.target.value;bsel.q.amt=v/100*.45;$('#bwAmtO').textContent=(v>0?'+':'')+v;bodyLive()});
-$('#bwSize').addEventListener('input',e=>{if(!bsel)return;bsel.q.size=e.target.value/100;$('#bwSizeO').textContent=e.target.value;bodyLive()});
-['#bwAmt','#bwSize'].forEach(q=>$(q).addEventListener('change',bodyBake));
-$('#bwDel').addEventListener('click',()=>{if(!bsel)return;const L=bsel.L;L.warps=L.warps.filter(q=>q!==bsel.q);bsel=null;buildWW(L);updCache(L);recomp();renderBody();commit()});
-$('#bwClear').addEventListener('click',()=>{const Ls=layers.filter(L=>L.warps.length);if(!Ls.length)return;Ls.forEach(L=>{L.warps=[];buildWW(L);updCache(L)});bsel=null;recomp();renderBody();commit()});
-bmk.addEventListener('pointerdown',e=>{const d=e.target.closest('div[data-n]');if(!d)return;e.preventDefault();e.stopPropagation();const it=allWarps()[+d.dataset.n];if(!it)return;
- bsel={L:it.L,q:it.q};renderBody();d.setPointerCapture(e.pointerId);const p=w2s(it.L,0,0);bdrag={q:it.q,px:e.clientX,py:e.clientY,x:it.q.x,y:it.q.y,k:p.k,moved:false}});
-bmk.addEventListener('pointermove',e=>{if(!bdrag)return;const dx=(e.clientX-bdrag.px)/bdrag.k,dy=(e.clientY-bdrag.py)/bdrag.k;if(Math.hypot(dx,dy)*bdrag.k>3)bdrag.moved=true;
- bdrag.q.x=bdrag.x+dx;bdrag.q.y=bdrag.y+dy;if(bdrag.q.amt)bodyLive();else placeMarkers()});
-['pointerup','pointercancel'].forEach(t=>bmk.addEventListener(t,()=>{if(!bdrag)return;const m=bdrag.moved;bdrag=null;if(m)bodyBake()}));
-new ResizeObserver(()=>placeMarkers()).observe(stage);
+ const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1}
+function bodyLive(L){if(!bfast||bfast.L!==L)prepBody(L);if(!braf)braf=requestAnimationFrame(bodyFrame)}
+$('#bwAmt').addEventListener('input',e=>{if(!bperson||!bpart)return;const L=bperson.L,v=+e.target.value;let W=curPartWarps();
+ if(!W.length){W=partWarps(bperson.P,bpart);L.warps=[...L.warps,...W]}W.forEach(q=>q.amt=v/100*.3);$('#bwAmtO').textContent=(v>0?'+':'')+v;bodyLive(L)});
+$('#bwAmt').addEventListener('change',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()});
+$('#bReset').addEventListener('click',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.pid!==bperson.P.id);buildWW(L);updCache(L);bfast=null;recomp();syncBodyUI();commit()});
+function beforeOn(on){if(!bperson)return;bnone=on;$('#bBefore').classList.toggle('on',on);if(on)bodyLive(bperson.L);else{bfast=null;compDirty=true;queue(false)}}
+$('#bBefore').addEventListener('pointerdown',e=>{if($('#bBefore').disabled)return;e.preventDefault();try{$('#bBefore').setPointerCapture(e.pointerId)}catch(_){}beforeOn(true)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>$('#bBefore').addEventListener(t,()=>{if(bnone)beforeOn(false)}));
+function placeMarkers(){}
 
 // side panel tabs
 function showTab(t){if(pan&&t!=='frame')endPan();document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
