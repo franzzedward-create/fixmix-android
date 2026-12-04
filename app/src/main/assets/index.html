@@ -470,7 +470,7 @@ function fitRect(iw,ih,mode,R,k=1){const r=iw/ih,wide=r>R.w/R.h;let w,h;if(mode=
 function makeLayer(im,name,rect){const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.min(1,1600/Math.max(iw,ih)),ww=Math.max(1,Math.round(iw*s)),wh=Math.max(1,Math.round(ih*s));
  const work=mkC(ww,wh);work.getContext('2d').drawImage(im,0,0,ww,wh);
  const L={name:'Layer '+(++lseq),col:newCol(),A:analyze(grabFrom(im,Math.max(1,Math.round(ww*.4)),Math.max(1,Math.round(wh*.4))).data),img:im,work,ww:work,patches:[],warps:[],mask:mkC(ww,wh),cache:mkC(ww,wh),cr:{x:0,y:0,w:ww,h:wh},...rect,op:1,vis:1};updCache(L);snapMask(L);return L}
-function startProject(W,H,imgs){
+function startProject(W,H,imgs){try{resetView();stage.style.touchAction='none'}catch(_){}
  FW=W;FH=H;lseq=0;const lim=innerWidth<700?1200:1600,s=Math.min(1,lim/Math.max(W,H));pv={width:Math.max(1,Math.round(W*s)),height:Math.max(1,Math.round(H*s))};
  name=(imgs[0]&&imgs[0].name)||'project';img=imgs[0]?imgs[0].im:null;A={bp:0,wp:1,gr:1,gg:1,gb:1};thumbs=null;
  const R={x:0,y:0,w:pv.width,h:pv.height};
@@ -612,7 +612,7 @@ const orig=on=>{if(showOrig===on)return;showOrig=on;$('#tag').style.display=on?'
 const cmp=$('#cmp');
 cmp.addEventListener('pointerdown',e=>{cmp.setPointerCapture(e.pointerId);orig(true)});
 ['pointerup','pointercancel'].forEach(t=>cmp.addEventListener(t,()=>orig(false)));
-cv.addEventListener('pointerdown',e=>{if(gestDown(e))return;if(pan){panDown(e);return}if(tMode){endT(true);return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-frame').hidden){frameTap(e);return}if(!$('#pane-canvas').hidden)canvasTap(e)});
+let tEnd=null;cv.addEventListener('pointerdown',e=>{if(gp||vg)return;if(pan){panDown(e);return}if(tMode){if(e.pointerType==='mouse')endT(true);else tEnd=e.pointerId;return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-frame').hidden){frameTap(e);return}if(!$('#pane-canvas').hidden)canvasTap(e)});
 addEventListener('pointerup',()=>orig(false));
 addEventListener('keydown',e=>{if(e.key==='\\'&&pv)orig(true)});
 addEventListener('keyup',e=>{if(e.key==='\\')orig(false)});
@@ -929,15 +929,27 @@ new ResizeObserver(()=>placeP()).observe(stage);
 // two-finger pinch on the canvas resizes (and moves) the selected image; trackpad pinch does the same
 const gpts=new Map();let gp=null,gwt=0;
 const cpt=(x,y)=>{const g=geo();return{x:(x-g.ox)/g.k+(cropMode?0:crop.x),y:(y-g.oy)/g.k+(cropMode?0:crop.y)}};
-function gestDown(e){if(!pv||pan||patchOn||brush||cropMode||e.pointerType==='mouse')return false;gpts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(gpts.size<2)return false;const[a,b]=[...gpts.values()],m=cpt((a.x+b.x)/2,(a.y+b.y)/2),L=layers[sel]&&layers[sel].vis?layers[sel]:layerAt(m);if(!L)return true;
- sel=layers.indexOf(L);ctap=null;paint=null;mv=null;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
- gp={L,d0:Math.hypot(a.x-b.x,a.y-b.y)||1,m0:m,o:{x:L.x,y:L.y,w:L.w,h:L.h}};return true}
+// view zoom: two fingers zoom and pan the canvas, unless an image is in transform mode
+let view={s:1,x:0,y:0},vg=null;
+function applyView(){if(view.s<=1.01)view={s:1,x:0,y:0};else{const sr=stage.getBoundingClientRect(),hw=cv.offsetWidth*(view.s-1)/2+sr.width*.25,hh=cv.offsetHeight*(view.s-1)/2+sr.height*.25;view.x=Math.max(-hw,Math.min(hw,view.x));view.y=Math.max(-hh,Math.min(hh,view.y))}
+ cv.style.transform=view.s===1?'':`translate(${view.x}px,${view.y}px) scale(${view.s})`;try{placeCrop();placeT();placeP()}catch(_){}}
+function viewZoom(mx,my,s1,mx2,my2){const sr=stage.getBoundingClientRect(),cx=sr.left+cv.offsetLeft+cv.offsetWidth/2,cy=sr.top+cv.offsetTop+cv.offsetHeight/2,s0=view.s,qx=(mx-cx-view.x)/s0,qy=(my-cy-view.y)/s0;
+ view.s=Math.max(1,Math.min(10,s1));view.x=mx2-cx-view.s*qx;view.y=my2-cy-view.s*qy;applyView()}
+function resetView(){view={s:1,x:0,y:0};applyView()}
+function gestOk(e){return pv&&!pan&&!patchOn&&!brush&&!cropMode&&e.pointerType!=='mouse'}
+stage.addEventListener('pointerdown',e=>{if(!gestOk(e))return;gpts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gpts.size<2)return;
+ e.stopPropagation();e.preventDefault();const[a,b]=[...gpts.values()];ctap=null;paint=null;mv=null;tEnd=null;
+ if(tdrag&&tMode){Object.assign(tMode.L,tdrag.c);tdrag=null}
+ if(!tMode){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;vg={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,s0:view.s,lx:mx,ly:my};return}
+ const L=tMode.L;gp={L,d0:Math.hypot(a.x-b.x,a.y-b.y)||1,m0:cpt((a.x+b.x)/2,(a.y+b.y)/2),o:{x:L.x,y:L.y,w:L.w,h:L.h}}},true);
 function gestApply(L,o,f,m0,m){const w=o.w*f,h=o.h*f,u=(m0.x-o.x)/o.w,v=(m0.y-o.y)/o.h;L.w=w;L.h=h;L.x=m.x-u*w;L.y=m.y-v*h;L.frm=null;tPreview(L);if(tMode)placeT()}
-cv.addEventListener('pointermove',e=>{if(!gpts.has(e.pointerId))return;gpts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gp||gpts.size<2)return;
- const[a,b]=[...gpts.values()],f=Math.max(.05,Math.hypot(a.x-b.x,a.y-b.y)/gp.d0);gestApply(gp.L,gp.o,f,gp.m0,cpt((a.x+b.x)/2,(a.y+b.y)/2))});
-['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>{gpts.delete(e.pointerId);if(gp&&gpts.size<2){gp=null;renderLayers();commit()}}));
-stage.addEventListener('wheel',e=>{if(pan||!pv||!e.ctrlKey)return;e.preventDefault();const L=layers[sel];if(!L||!L.vis)return;const m=cpt(e.clientX,e.clientY),o={x:L.x,y:L.y,w:L.w,h:L.h};
+stage.addEventListener('pointermove',e=>{if(!gpts.has(e.pointerId))return;gpts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gp||vg)e.stopPropagation();
+ if(vg&&gpts.size>=2){const[a,b]=[...gpts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;viewZoom(vg.lx,vg.ly,vg.s0*Math.hypot(a.x-b.x,a.y-b.y)/vg.d0,mx,my);vg.lx=mx;vg.ly=my;return}
+ if(!gp||gpts.size<2)return;
+ const[a,b]=[...gpts.values()],f=Math.max(.05,Math.hypot(a.x-b.x,a.y-b.y)/gp.d0);gestApply(gp.L,gp.o,f,gp.m0,cpt((a.x+b.x)/2,(a.y+b.y)/2))},true);
+['pointerup','pointercancel'].forEach(t=>stage.addEventListener(t,e=>{if(gpts.has(e.pointerId)&&(gp||vg))e.stopPropagation();gpts.delete(e.pointerId);if(gpts.size<2&&vg){vg=null;ctap=null}if(gp&&gpts.size<2){gp=null;renderLayers();commit()}
+ if(tEnd===e.pointerId){tEnd=null;if(t==='pointerup'&&tMode)endT(true)}},true));
+stage.addEventListener('wheel',e=>{if(pan||!pv||!e.ctrlKey)return;e.preventDefault();if(!tMode){viewZoom(e.clientX,e.clientY,view.s*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);return}const L=tMode.L;const m=cpt(e.clientX,e.clientY),o={x:L.x,y:L.y,w:L.w,h:L.h};
  gestApply(L,o,Math.exp(-e.deltaY*.01),m,m);clearTimeout(gwt);gwt=setTimeout(()=>{renderLayers();commit()},400)},{passive:false});
 
 // polish: content-aware fill (multi-scale PatchMatch) rebuilds the brushed area from matching texture around it
