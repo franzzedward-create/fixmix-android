@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.fixmix.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.fixmix.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Personal use: sign release with the debug key so it installs without extra setup
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Keep the big asset files uncompressed so they load fast
+    androidResources {
+        noCompress 'js', 'html'
+    }
+}
