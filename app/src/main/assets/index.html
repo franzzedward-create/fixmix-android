@@ -311,7 +311,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div class="people" id="people"></div>
     <h2>Part</h2>
     <div class="ratios" id="bparts"></div>
-    <div class="row" style="margin-top:10px"><label for="bwAmt">Slim / wide</label><input type="range" id="bwAmt" min="-100" max="100" value="0" class="slimwide" disabled><output id="bwAmtO">0</output></div>
+    <div id="bctl" style="margin-top:10px"></div>
     <div class="crow"><button class="btn" id="bBefore" disabled>Hold for before</button><button class="btn" id="bReset" disabled>Reset person</button></div>
     </div>
     <div class="pane" id="pane-frame" role="tabpanel" hidden>
@@ -496,10 +496,11 @@ function bil4(px,W,H,x,y,o){x=x<0?0:x>W-1.001?W-1.001:x;y=y<0?0:y>H-1.001?H-1.00
 function region(px,W,H,x0,y0,x1,y1){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));
  const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),b=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)b.set(px.subarray(((y0+y)*W+x0)*4,((y0+y)*W+x0+w)*4),y*w*4);return{b,x0,y0,w,h}}
 function applyWarps(px,W,H,warps,k){const o=[0,0,0,0];
- for(const q of warps){if(!q.amt)continue;const cx=q.x*k,cy=q.y*k,rx=q.rx*q.size*k,ry=q.ry*q.size*k,RR=Math.max(rx,ry),Rg=region(px,W,H,cx-RR-2,cy-RR-2,cx+RR+2,cy+RR+2);
+ for(const q of warps){if(!q.amt)continue;const cx=q.x*k,cy=q.y*k,rx=q.rx*q.size*k,ry=q.ry*q.size*k,mg=q.mv?Math.abs(q.amt*q.mag*k)+2:2,RR=Math.max(rx,ry),Rg=region(px,W,H,cx-RR-mg,cy-RR-mg,cx+RR+mg,cy+RR+mg);
   const ax=q.ax??0,ay=q.ay??1,X0=Math.max(0,Math.floor(cx-RR)),X1=Math.min(W,Math.ceil(cx+RR)),Y0=Math.max(0,Math.floor(cy-RR)),Y1=Math.min(H,Math.ceil(cy+RR));
-  for(let y=Y0;y<Y1;y++){const dy=y-cy;for(let x=X0;x<X1;x++){const dx=x-cx,u=dx*ax+dy*ay,v=-dx*ay+dy*ax,t2=(v/rx)*(v/rx)+(u/ry)*(u/ry);if(t2>=1)continue;const tt=Math.sqrt(t2),z=tt<.45?0:(tt-.45)/.55,wg=(1-z*z)*(1-z*z),f=1+q.amt*wg;
-   const v2=v/f,u2=q.uni?u/f:u,sx=cx+u2*ax-v2*ay,sy=cy+u2*ay+v2*ax;bil4(Rg.b,Rg.w,Rg.h,sx-Rg.x0,sy-Rg.y0,o);const i=(y*W+x)*4;px[i]=o[0];px[i+1]=o[1];px[i+2]=o[2];px[i+3]=o[3]}}}
+  for(let y=Y0;y<Y1;y++){const dy=y-cy;for(let x=X0;x<X1;x++){const dx=x-cx,u=dx*ax+dy*ay,v=-dx*ay+dy*ax,t2=(v/rx)*(v/rx)+(u/ry)*(u/ry);if(t2>=1)continue;let sx,sy;
+   if(q.mv){const wg=(1-t2)*(1-t2),d=q.amt*q.mag*k*wg;sx=x-q.mv[0]*d;sy=y-q.mv[1]*d}
+   else{const tt=Math.sqrt(t2),z=tt<.45?0:(tt-.45)/.55,wg=(1-z*z)*(1-z*z),f=1+q.amt*wg,v2=q.lon?v:v/f,u2=q.uni||q.lon?u/f:u;sx=cx+u2*ax-v2*ay;sy=cy+u2*ay+v2*ax}bil4(Rg.b,Rg.w,Rg.h,sx-Rg.x0,sy-Rg.y0,o);const i=(y*W+x)*4;px[i]=o[0];px[i+1]=o[1];px[i+2]=o[2];px[i+3]=o[3]}}}
  return px}
 function applyPatch(px,W,H,P,k){if(P.fill)return applyFill(px,W,H,P,k);const{x0,y0,bw,bh,ox,oy,ma,mem,q,gw,gh}=P,o=[0,0,0,0];
  const Rg=region(px,W,H,(x0+ox)*k-2,(y0+oy)*k-2,(x0+bw+ox)*k+2,(y0+bh+oy)*k+2),X0=Math.max(0,Math.floor(x0*k)),X1=Math.min(W,Math.ceil((x0+bw)*k)),Y0=Math.max(0,Math.floor(y0*k)),Y1=Math.min(H,Math.ceil((y0+bh)*k));
@@ -1244,7 +1245,49 @@ function partWarps(P,part){const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.25?p:
  if(part==='Arms')[['lsho','lelb','lwri'],['rsho','relb','rwri']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:sw*.22,ry:D(s0,e)*.62,...axis(s0,e)})});
  if(part==='Legs')[['lhip','lknee','lank'],['rhip','rknee','rank']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:hw*.42,ry:D(s0,e)*.62,...axis(s0,e)})});
  return W}
+// face controls use a face landmark model (468 points) on the chosen person; body parts use the pose points
+const CTL={Head:[['size','Head size',-100,100],['width','Width',-100,100],['jaw','Shrink jaw line',0,100]],Nose:[['narrow','Narrow',0,100],['alar','Alar',-100,100],['len','Length',-100,100],['radix','Radix nasi',-100,100]]},CTL0=[['w','Slim / wide',-100,100]];
+let fmModel=null;
+async function faceModel(){if(fmModel)return fmModel;await poseModel();await loadScript('facemesh.js',()=>window.__facemesh);const M=window.__facemesh,bs=atob(M.b),u8=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);
+ fmModel=await tf.loadGraphModel(tf.io.fromMemory({modelTopology:M.t,weightSpecs:M.s,weightData:u8.buffer}));window.__facemesh=null;return fmModel}
+async function detectFace(L,P){if(P.face!==undefined)return P.face;P.face=null;const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.2?p:null};let e1=g('leye'),e2=g('reye');const n=g('nose');if(!e1||!e2)return null;if(e1.x>e2.x)[e1,e2]=[e2,e1];
+ const m=await faceModel(),w=L.work.width,h=L.work.height,z=mkC(w,h);z.getContext('2d').putImageData(new ImageData(editedPixels(L,false),w,h),0,0);
+ const ed=Math.hypot(e2.x-e1.x,e2.y-e1.y)||1;let a=Math.atan2(e2.y-e1.y,e2.x-e1.x),c={x:(e1.x+e2.x)/2-Math.sin(a)*ed*.5,y:(e1.y+e2.y)/2+Math.cos(a)*ed*.5},size=ed*3.3,pts=null;
+ if(n){c={x:(c.x+n.x)/2,y:(c.y+n.y)/2}}
+ for(let it=0;it<2;it++){const S=192,cc=mkC(S,S),gg=cc.getContext('2d',{willReadFrequently:true});gg.fillStyle='#000';gg.fillRect(0,0,S,S);gg.translate(S/2,S/2);gg.rotate(-a);gg.scale(S/size,S/size);gg.translate(-c.x,-c.y);gg.drawImage(z,0,0);
+  const d=gg.getImageData(0,0,S,S).data,inp=new Float32Array(S*S*3);for(let i=0,j=0;i<d.length;i+=4,j+=3){inp[j]=d[i]/255;inp[j+1]=d[i+1]/255;inp[j+2]=d[i+2]/255}
+  const t=tf.tensor4d(inp,[1,S,S,3]),outs=m.execute(t,['Identity_2:0','Identity_1:0']),mesh=await outs[0].data(),flag=(await outs[1].data())[0];t.dispose();outs.forEach(o=>o.dispose());
+  const ca=Math.cos(a),sa=Math.sin(a),k=size/S;pts=[];for(let i=0;i<468;i++){const x=(mesh[i*3]-S/2)*k,y=(mesh[i*3+1]-S/2)*k;pts.push({x:c.x+x*ca-y*sa,y:c.y+x*sa+y*ca})}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+  const l=pts[33],r_=pts[263];a=Math.atan2(r_.y-l.y,r_.x-l.x);c={x:(x0+x1)/2,y:(y0+y1)/2};size=Math.max(x1-x0,y1-y0)*1.5}
+ P.face=pts;return pts}
+function faceWarps(P,part){const F=P.face;if(!F)return null;const p=i=>F[i],D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),M=(...a)=>({x:a.reduce((s,q)=>s+q.x,0)/a.length,y:a.reduce((s,q)=>s+q.y,0)/a.length});
+ const top=p(10),chin=p(152),fl=p(234),fr=p(454),fh=D(top,chin),fw=D(fl,fr),up={x:(top.x-chin.x)/fh,y:(top.y-chin.y)/fh},ax=-up.x,ay=-up.y,o=[],add=(ctl,q)=>o.push({part,ctl,pid:P.id,amt:0,size:1,ax,ay,...q});
+ const fc=M(top,chin,fl,fr);
+ if(part==='Head'){add('size',{x:fc.x,y:fc.y,rx:fw*.95,ry:fh*.95,uni:true});add('width',{x:fc.x,y:fc.y,rx:fw*.85,ry:fh*.8});
+  const jl=M(p(172),p(136),p(150)),jr=M(p(397),p(365),p(379)),mid=M(p(152),p(1));
+  [[jl,mid],[jr,mid]].forEach(([j,m])=>{const dx=m.x-j.x,dy=m.y-j.y,L_=Math.hypot(dx,dy)||1;add('jaw',{x:j.x,y:j.y,rx:fw*.32,ry:fw*.32,mv:[dx/L_,dy/L_],mag:fw*.11})});
+  const ch=p(152);add('jaw',{x:ch.x,y:ch.y,rx:fw*.25,ry:fw*.25,mv:[-ax,-ay],mag:fw*.04})}
+ if(part==='Nose'){const rad=p(168),tip=p(1),base=p(2),al=p(64),ar=p(294),nl=D(rad,base)||1,nw=D(al,ar)||1,nc=M(rad,base,tip);
+  add('narrow',{x:nc.x,y:nc.y,rx:nw*.9,ry:nl*.7});
+  const ac=M(al,ar,base);add('alar',{x:ac.x,y:ac.y,rx:nw*.85,ry:nw*.45});
+  const lc=M(tip,base);add('len',{x:lc.x,y:lc.y,rx:nw*.8,ry:nl*.5,mv:[ax,ay],mag:nl*.18});
+  const rc=M(p(168),p(6));add('radix',{x:rc.x,y:rc.y,rx:D(p(133),p(362))*.55,ry:nl*.38})}
+ return o}
+function ctlWarps(P,part,ctl){const fw=faceWarps(P,part);if(fw)return fw.filter(q=>q.ctl===ctl);
+ const b=partWarps(P,part);if(part==='Head'&&ctl==='size'||part==='Nose'&&ctl==='narrow'||!CTL[part])return b.map(q=>({...q,ctl}));
+ if(part==='Head'&&ctl==='width')return b.map(q=>({...q,uni:false,ctl}));return[]}
+const ctlF=k=>k==='jaw'||k==='len'?1:k==='narrow'?-.3:.3,ctlAmt=(part,k,v)=>v*ctlF(k)/100;
+const curCtl=ctl=>bperson&&bpart?bperson.L.warps.filter(q=>q.pid===bperson.P.id&&q.part===bpart&&(q.ctl||'w')===ctl):[];
 const curPartWarps=()=>bperson&&bpart?bperson.L.warps.filter(q=>q.pid===bperson.P.id&&q.part===bpart):[];
+function renderCtl(){const box=$('#bctl'),on=!!(bperson&&bpart),C=on?(CTL[bpart]||CTL0):CTL0;
+ box.innerHTML=C.map(([k,lab,mn,mx])=>{const W=curCtl(k);const v=W.length?Math.round(W[0].amt/ctlF(k)*100):0;
+  return`<div class="row"><label for="bc-${k}">${lab}</label><input type="range" id="bc-${k}" data-k="${k}" min="${mn}" max="${mx}" value="${v}" class="${mn<0?'slimwide':''}" ${on?'':'disabled'}><output>${mn<0&&v>0?'+':''}${v}</output></div>`}).join('');
+ if(on&&CTL[bpart]&&!bperson.P.face&&bperson.P.face!==null){detectFace(bperson.L,bperson.P).catch(e=>console.warn('face',e))}}
+$('#bctl').addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k||!bperson||!bpart)return;const L=bperson.L,P=bperson.P,k=el.dataset.k,v=+el.value;el.nextElementSibling.textContent=(+el.min<0&&v>0?'+':'')+v;
+ if(CTL[bpart]&&P.face===undefined){try{await detectFace(L,P)}catch(err){P.face=null}}
+ let W=curCtl(k);if(!W.length){W=k==='w'?partWarps(P,bpart):ctlWarps(P,bpart,k);L.warps=[...L.warps,...W]}const a=ctlAmt(bpart,k,v);W.forEach(q=>q.amt=a);bodyLive(L)});
+$('#bctl').addEventListener('change',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()});
 const pnote=t=>$('#people').innerHTML='<p class="note" style="margin:0">'+t+'</p>';
 async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if(!pv||!Ls.length){pnote('No photo');ball=[];bperson=null;return syncBodyUI()}
  if(Ls.some(L=>!L.people)){pnote('Finding people…');try{for(const L of Ls)await detectPeople(L)}catch(err){pnote('Person finder unavailable');return}}
@@ -1256,8 +1299,8 @@ async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if
   g.drawImage(src,cxp-68/k,cyp-84/k,136/k,168/k,0,0,136,168)});
  syncBodyUI()}
 function syncBodyUI(){document.querySelectorAll('#bparts .chip').forEach(c=>{const ok=!!bperson&&partWarps(bperson.P,c.dataset.p).length>0;c.disabled=!ok;c.classList.toggle('on',ok&&c.dataset.p===bpart)});
- if(bperson&&bpart&&!partWarps(bperson.P,bpart).length)bpart=null;const W=curPartWarps(),v=W.length?Math.round(W[0].amt/.3*100):0,on=!!(bperson&&bpart);
- $('#bwAmt').disabled=!on;$('#bwAmt').value=v;$('#bwAmtO').textContent=(v>0?'+':'')+v;
+ if(bperson&&bpart&&!partWarps(bperson.P,bpart).length)bpart=null;
+ renderCtl();
  $('#bBefore').disabled=!(bperson&&bperson.L.warps.some(q=>q.amt));$('#bReset').disabled=!(bperson&&bperson.L.warps.some(q=>q.pid===bperson.P.id))}
 $('#people').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)return;const it=ball[+b.dataset.n];if(!it)return;bperson=it;sel=layers.indexOf(it.L);bfast=null;renderLayers();
  document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI()});
@@ -1268,9 +1311,6 @@ function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.widt
  g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
  const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1}
 function bodyLive(L){if(!bfast||bfast.L!==L)prepBody(L);if(!braf)braf=requestAnimationFrame(bodyFrame)}
-$('#bwAmt').addEventListener('input',e=>{if(!bperson||!bpart)return;const L=bperson.L,v=+e.target.value;let W=curPartWarps();
- if(!W.length){W=partWarps(bperson.P,bpart);L.warps=[...L.warps,...W]}W.forEach(q=>q.amt=v/100*.3);$('#bwAmtO').textContent=(v>0?'+':'')+v;bodyLive(L)});
-$('#bwAmt').addEventListener('change',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()});
 $('#bReset').addEventListener('click',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.pid!==bperson.P.id);buildWW(L);updCache(L);bfast=null;recomp();syncBodyUI();commit()});
 function beforeOn(on){if(!bperson)return;bnone=on;$('#bBefore').classList.toggle('on',on);if(on)bodyLive(bperson.L);else{bfast=null;compDirty=true;queue(false)}}
 $('#bBefore').addEventListener('pointerdown',e=>{if($('#bBefore').disabled)return;e.preventDefault();try{$('#bBefore').setPointerCapture(e.pointerId)}catch(_){}beforeOn(true)});
