@@ -219,6 +219,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .txcol{width:100%;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:2px;cursor:pointer;grid-column:2/4}
 .txrow{display:flex;gap:6px;margin:8px 0 4px}.txrow .chip{flex:1;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 .txrow .chip svg{width:18px;height:18px}
+.gridov{position:absolute;pointer-events:none;display:none;background-image:linear-gradient(to right,transparent calc(33.333% - .5px),rgba(255,255,255,.55) calc(33.333% - .5px),rgba(255,255,255,.55) calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(255,255,255,.55) calc(66.666% - .5px),rgba(255,255,255,.55) calc(66.666% + .5px),transparent calc(66.666% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),rgba(255,255,255,.55) calc(33.333% - .5px),rgba(255,255,255,.55) calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(255,255,255,.55) calc(66.666% - .5px),rgba(255,255,255,.55) calc(66.666% + .5px),transparent calc(66.666% + .5px));box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.guide{position:absolute;pointer-events:none;display:none;background:#ff3d9a;box-shadow:0 0 0 .5px rgba(0,0,0,.4);z-index:6}
+.gridbtn{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:10px;border:0;background:rgba(20,20,22,.7);color:#cfd6e4;display:none;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);z-index:7}
+.gridbtn svg{width:20px;height:20px}.gridbtn[aria-pressed=true]{background:var(--acc);color:#fff}
+.gridbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bprev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);background:rgba(61,139,255,.18);pointer-events:none;display:none;z-index:6;transition:opacity .25s}
 </style>
 </head>
 <body>
@@ -249,6 +255,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <span class="tag" id="tag">Original</span>
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
+    <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
+    <button class="gridbtn" id="gridBtn" aria-pressed="false" aria-label="Grid lines" title="Grid lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
   </section>
   <aside id="side">
     <div class="tabs" role="tablist" aria-label="Panels"><button role="tab" data-t="canvas" aria-selected="true" aria-controls="pane-canvas">Canvas</button><button role="tab" data-t="color" aria-selected="false" aria-controls="pane-color">Color</button><button role="tab" data-t="frame" aria-selected="false" aria-controls="pane-frame">Frame</button><button role="tab" data-t="body" aria-selected="false" aria-controls="pane-body">Body</button></div>
@@ -266,7 +274,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div class="tpanel" id="tp-erase" hidden>
       <div class="ratios" id="bmode"><button class="chip on" data-m="erase">Erase</button><button class="chip" data-m="restore">Restore</button></div>
       <div class="ratios" id="btype" style="margin-top:8px"><button class="chip on" data-t="solid">Solid</button><button class="chip" data-t="soft">Soft</button></div>
-      <div class="row" style="margin-top:6px"><label for="bsize">Size</label><input type="range" id="bsize" min="4" max="300" value="60"><output id="bsizeO">60</output></div>
+      <div class="row" style="margin-top:6px"><label for="bsize">Size</label><input type="range" id="bsize" min="0" max="1000" value="500"><output id="bsizeO">60</output></div>
       <div class="crow"><button class="btn" id="bclear" disabled>Restore layer</button></div>
     </div>
     <div class="tpanel" id="tp-text" hidden>
@@ -281,7 +289,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
       <div class="crow"><button class="btn pri" id="txAdd" disabled>Add text</button></div>
     </div>
     <div class="tpanel" id="tp-patch" hidden>
-      <div class="row"><label for="psize">Size</label><input type="range" id="psize" min="4" max="300" value="40"><output id="psizeO">40</output></div>
+      <div class="row"><label for="psize">Size</label><input type="range" id="psize" min="0" max="1000" value="400"><output id="psizeO">40</output></div>
       <div class="crow"><button class="btn pri" id="pPolish" disabled>Polish</button><button class="btn" id="pClear" disabled>Clear</button></div>
     </div>
     <h2>Layers</h2>
@@ -675,7 +683,7 @@ function renderLayers(){
  if(L){$('#lop').value=Math.round(L.op*100);$('#lopO').textContent=Math.round(L.op*100);
   {const v=Math.round(L.w/pv.width*100);$('#lsz').value=v;$('#lszO').textContent=v}
   }
- setCursor();try{renderSlots()}catch(e){}try{syncText()}catch(e){}}
+ setCursor();try{renderSlots()}catch(e){}try{syncText()}catch(e){}try{placeGrid()}catch(e){}}
 $('#addf').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addImages(f)});
 function layerAct(a,i){const L=layers[i];if(!L)return false;
  const sw=(j,k)=>{[layers[j],layers[k]]=[layers[k],layers[j]];sel=sel===j?k:sel===k?j:sel};
@@ -731,12 +739,20 @@ cv.addEventListener('pointermove',e=>{moveCur(e);
 cv.addEventListener('pointerleave',()=>{bcur.style.display='none'});
 $('#bmode').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;emode=b.dataset.m;if(tool==='erase')brush=emode;syncBrush();schedPrep()});
 $('#btype').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;btype=b.dataset.t;syncBrush()});
-$('#bsize').addEventListener('input',e=>{bsize=+e.target.value;$('#bsizeO').textContent=bsize});
+const BMIN=3,BMAX=500,szOf=v=>Math.round(BMIN*Math.pow(BMAX/BMIN,v/1000)),posOf=z=>Math.round(1000*Math.log(z/BMIN)/Math.log(BMAX/BMIN));let bpT=0;
+function brushPrev(z,soft){const b=$('#bprev');clearTimeout(bpT);Object.assign(b.style,{display:'block',opacity:1,width:z+'px',height:z+'px',borderStyle:soft?'dashed':'solid'});bpT=setTimeout(()=>{b.style.opacity=0;bpT=setTimeout(()=>b.style.display='none',260)},700)}
+$('#bsize').value=posOf(bsize);$('#bsize').addEventListener('input',e=>{bsize=szOf(+e.target.value);$('#bsizeO').textContent=bsize;brushPrev(bsize,btype==='soft')});
 $('#bclear').addEventListener('click',()=>{const L=layers[sel];if(!L)return;const g=L.mask.getContext('2d');g.clearRect(0,0,L.mask.width,L.mask.height);snapMask(L);maskChanged(L);commit()});
 
 // free transform (T key): corners scale proportionally, hold Shift for free ratio
 let tMode=null,tdrag=null;const tbox=$('#tbox');
-function placeT(){if(!tMode){tbox.style.display='none';return}const L=tMode.L,g=geo(),sr=stage.getBoundingClientRect(),R=curR(),k=g.k;
+let gridOn=false;try{gridOn=localStorage.getItem('fm_grid')==='1'}catch(e){}
+function placeGrid(){const gb=$('#gridBtn'),go=$('#gridov');gb.style.display=pv?'flex':'none';gb.setAttribute('aria-pressed',gridOn);if(!pv||!gridOn){go.style.display='none';return}
+ const g=geo(),sr=stage.getBoundingClientRect(),R=curR();Object.assign(go.style,{display:'block',left:g.ox-sr.left+'px',top:g.oy-sr.top+'px',width:R.w*g.k+'px',height:R.h*g.k+'px'})}
+function showGuides(gx,gy){const g=geo(),sr=stage.getBoundingClientRect(),R=curR(),V=$('#gdV'),Hh=$('#gdH');
+ if(gx==null)V.style.display='none';else Object.assign(V.style,{display:'block',left:g.ox-sr.left+(gx-R.x)*g.k-.5+'px',top:g.oy-sr.top+'px',width:'1px',height:R.h*g.k+'px'});
+ if(gy==null)Hh.style.display='none';else Object.assign(Hh.style,{display:'block',top:g.oy-sr.top+(gy-R.y)*g.k-.5+'px',left:g.ox-sr.left+'px',height:'1px',width:R.w*g.k+'px'})}
+function placeT(){placeGrid();if(!tMode){tbox.style.display='none';return}const L=tMode.L,g=geo(),sr=stage.getBoundingClientRect(),R=curR(),k=g.k;
  Object.assign(tbox.style,{display:'block',left:(g.ox-sr.left+(L.x-R.x)*k)+'px',top:(g.oy-sr.top+(L.y-R.y)*k)+'px',width:L.w*k+'px',height:L.h*k+'px'})}
 const syncT=()=>{};
 function startT(){if(!pv)return;let L=layers[sel];
@@ -745,10 +761,16 @@ function startT(){if(!pv)return;let L=layers[sel];
  tMode={L,o:{x:L.x,y:L.y,w:L.w,h:L.h}};syncT();placeT();$('#status').textContent='Transform'}
 function endT(apply){if(!tMode)return;const L=tMode.L;if(!apply)Object.assign(L,tMode.o);else{L.frm=null;if(L.text&&Math.abs(L.w-tMode.o.w)>.5){const cx=L.x+L.w/2,cy=L.y+L.h/2;L.text.size=Math.max(4,Math.round(L.text.size*L.w/tMode.o.w));buildText(L);L.x=cx-L.w/2;L.y=cy-L.h/2}}tMode=null;tdrag=null;syncT();placeT();renderLayers();
  if(apply)commit();clearTimeout(settle);compDirty=true;queue(false);$('#status').textContent=apply?'Transform applied':'Transform cancelled'}
-tbox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tbox.setPointerCapture(e.pointerId);const L=tMode.L;
+let ttap=null;tbox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();
+ if(ttap&&now-ttap.t<350&&Math.hypot(e.clientX-ttap.x,e.clientY-ttap.y)<24){ttap=null;tdrag=null;endT(true);return}ttap={t:now,x:e.clientX,y:e.clientY};
+ tbox.setPointerCapture(e.pointerId);const L=tMode.L;
  tdrag={h:e.target.dataset.h||'m',k:geo().k,px:e.clientX,py:e.clientY,c:{x:L.x,y:L.y,w:L.w,h:L.h}}});
 tbox.addEventListener('pointermove',e=>{if(!tdrag||!tMode)return;const L=tMode.L,{c,h}=tdrag,dx=(e.clientX-tdrag.px)/tdrag.k,dy=(e.clientY-tdrag.py)/tdrag.k,mn=8;
- if(h==='m'){L.x=c.x+dx;L.y=c.y+dy}
+ if(h==='m'){L.x=c.x+dx;L.y=c.y+dy;if(ttap&&Math.hypot(e.clientX-ttap.x,e.clientY-ttap.y)>12)ttap=null;
+  const R=curR(),th=9/tdrag.k;let gx=null,gy=null;
+  for(const[t,o]of[[R.x+R.w/2,L.w/2],[R.x,0],[R.x+R.w,L.w]]){if(Math.abs(L.x+o-t)<th){L.x=t-o;gx=t;break}}
+  for(const[t,o]of[[R.y+R.h/2,L.h/2],[R.y,0],[R.y+R.h,L.h]]){if(Math.abs(L.y+o-t)<th){L.y=t-o;gy=t;break}}
+  showGuides(gx,gy)}
  else{const W_=h.includes('w'),E_=h.includes('e'),N_=h.includes('n'),S_=h.includes('s'),free=e.shiftKey;
   let x0=c.x,y0=c.y,x1=c.x+c.w,y1=c.y+c.h;
   if(W_)x0=Math.min(x1-mn,c.x+dx);if(E_)x1=Math.max(x0+mn,c.x+c.w+dx);if(N_)y0=Math.min(y1-mn,c.y+dy);if(S_)y1=Math.max(y0+mn,c.y+c.h+dy);
@@ -759,7 +781,9 @@ tbox.addEventListener('pointermove',e=>{if(!tdrag||!tMode)return;const L=tMode.L
    else{w=hh*c.w/c.h;x0=c.x+(c.w-w)/2}}
   L.x=x0;L.y=y0;L.w=w;L.h=hh}
  tPreview(L)});
-['pointerup','pointercancel'].forEach(t=>tbox.addEventListener(t,()=>{tdrag=null}));
+['pointerup','pointercancel'].forEach(t=>tbox.addEventListener(t,()=>{tdrag=null;showGuides(null,null)}));
+$('#gridBtn').addEventListener('click',e=>{e.stopPropagation();gridOn=!gridOn;try{localStorage.setItem('fm_grid',gridOn?'1':'0')}catch(_){}placeGrid()});
+['pointerdown','pointerup'].forEach(t=>$('#gridBtn').addEventListener(t,e=>e.stopPropagation()));
 addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k==='enter'){e.preventDefault();endT(true)}else if(k==='escape'){e.preventDefault();endT(false)}});
 
 // history (undo / redo)
@@ -1161,7 +1185,7 @@ fillFonts();loadUserFonts();
 // patch: paint an area, drag it onto a clean spot, then a seamless (gradient-domain) blend fixes only that area
 let patchOn=false,pt=null,pbase=null,praf2=0,ptype='solid',psz=40,psArm=false;
 function syncPatch(){$('#pPolish').disabled=!(pt&&pt.has);bcur.classList.toggle('soft',(patchOn?ptype:btype)==='soft');$('#pClear').disabled=!(pt&&(pt.has||pt.src));if(patchOn){cv.style.cursor='crosshair';cv.style.touchAction='none'}else setCursor();if(!patchOn)bcur.style.display='none'}
-$('#psize').addEventListener('input',e=>{psz=+e.target.value;$('#psizeO').textContent=psz});
+$('#psize').value=posOf(psz);$('#psize').addEventListener('input',e=>{psz=szOf(+e.target.value);$('#psizeO').textContent=psz;brushPrev(psz,ptype==='soft')});
 $('#pClear').addEventListener('click',()=>{if(!pt)return;pt.sel.getContext('2d').clearRect(0,0,pt.sel.width,pt.sel.height);pt.has=false;pt.src=null;pt.coff=null;psArm=false;syncPatch();queue(false)});
 $('#pPolish').addEventListener('click',()=>polishNow());
 function newPt(L){const w=L.work.width,h=L.work.height;pt={L,sel:mkC(w,h),tmp:mkC(w,h),csel:mkC(w,h),has:false,off:{x:0,y:0},src:null,coff:null,cur:null,cl:null}}
