@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fix&amp;Mix</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%231f2023%22/%3E%3Cg%20fill%3D%22%233d8bff%22%3E%3Crect%20x%3D%2256%22%20y%3D%2256%22%20width%3D%2288%22%20height%3D%2222%22/%3E%3Crect%20x%3D%2256%22%20y%3D%2256%22%20width%3D%2222%22%20height%3D%2288%22/%3E%3Crect%20x%3D%22368%22%20y%3D%22434%22%20width%3D%2288%22%20height%3D%2222%22/%3E%3Crect%20x%3D%22434%22%20y%3D%22368%22%20width%3D%2222%22%20height%3D%2288%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%22120%22%20y%3D%22136%22%20width%3D%2256%22%20height%3D%22240%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22136%22%20width%3D%22116%22%20height%3D%2252%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22234%22%20width%3D%2296%22%20height%3D%2248%22/%3E%3C/g%3E%3Crect%20x%3D%22256%22%20y%3D%22136%22%20width%3D%2244%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22/%3E%3Crect%20x%3D%22356%22%20y%3D%22136%22%20width%3D%2244%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22/%3E%3Cpolygon%20points%3D%22300%2C136%20328%2C200%20356%2C136%20356%2C222%20328%2C294%20300%2C222%22%20fill%3D%22%233d8bff%22/%3E%3Crect%20x%3D%22404%22%20y%3D%2292%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22%239cc3ff%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -18,6 +19,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 header{display:flex;align-items:center;gap:12px;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
 h1{margin:0 auto 0 0;display:flex;align-items:center;gap:10px;line-height:1}
+.fmlogo{width:36px;height:36px;border-radius:8px;display:block;flex:none;box-shadow:0 0 0 1px var(--line)}
 .fm{display:inline-grid;place-items:center;font-size:19px;font-weight:800;letter-spacing:.04em;color:var(--acc);border:2px solid var(--acc);border-radius:7px;padding:5px 7px 4px;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 25%,transparent)}
 h1 small{font-size:13px;font-weight:500;color:var(--mut);letter-spacing:.01em}
 .btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
@@ -189,7 +191,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .modal div{max-width:min(900px,100%);text-align:center;color:#fff}
 .modal img{max-width:100%;max-height:72vh;display:block;margin:0 auto 14px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);height:auto}.stage{height:62vh;min-height:320px}aside{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:600px){.fm{font-size:17px}.btn{padding:0 13px}.looks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.fmlogo{width:32px;height:32px}.fm{font-size:17px}.btn{padding:0 13px}.looks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* phone held sideways: canvas locked on the left, tools scroll on the right */
 @media (orientation:landscape) and (max-height:620px){
  html,body{height:100%;overflow:hidden}
@@ -198,7 +200,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
  header::-webkit-scrollbar{display:none}
  header .btn{min-height:38px;padding:0 12px;flex:none;font-size:14px}
  header #status{display:none}
- .fm{font-size:15px;padding:4px 6px 3px}
+ .fm{font-size:15px;padding:4px 6px 3px}.fmlogo{width:28px;height:28px}
  main{flex:1;min-height:0;height:auto;grid-template-columns:minmax(0,1fr) minmax(290px,40vw)}
  .stage{height:auto;min-height:0;padding:8px}
  aside{border-left:1px solid var(--line);border-top:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:max(env(safe-area-inset-right),18px)}
@@ -225,11 +227,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .gridbtn svg{width:20px;height:20px}.gridbtn[aria-pressed=true]{background:var(--acc);color:#fff}
 .gridbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bprev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);background:rgba(61,139,255,.18);pointer-events:none;display:none;z-index:6;transition:opacity .25s}
+.st-logo{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700;font-size:15px;color:var(--mut)}.st-logo svg{width:44px;height:44px;border-radius:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1 aria-label="Fix and Mix"><span class="fm">FM</span><small>Fix&amp;Mix</small></h1>
+  <h1 aria-label="Fix and Mix"><svg class="fmlogo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f2023"/><g fill="#3d8bff"><rect x="56" y="56" width="88" height="22"/><rect x="56" y="56" width="22" height="88"/><rect x="368" y="434" width="88" height="22"/><rect x="434" y="368" width="22" height="88"/></g><g fill="#ffffff"><rect x="120" y="136" width="56" height="240"/><rect x="120" y="136" width="116" height="52"/><rect x="120" y="234" width="96" height="48"/></g><rect x="256" y="136" width="44" height="240" fill="#ffffff"/><rect x="356" y="136" width="44" height="240" fill="#ffffff"/><polygon points="300,136 328,200 356,136 356,222 328,294 300,222" fill="#3d8bff"/><rect x="404" y="92" width="36" height="36" fill="#9cc3ff"/></svg><small>Fix&amp;Mix</small></h1>
   <span id="status"></span>
   <button class="btn" id="undoB" disabled aria-label="Undo (Ctrl+Z)">Undo</button>
   <button class="btn" id="redoB" disabled aria-label="Redo (Ctrl+Shift+Z)">Redo</button>
@@ -256,6 +259,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
     <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
+    <button class="gridbtn" id="snapBtn" aria-pressed="true" aria-label="Snap to center" title="Snap to center" style="right:56px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
     <button class="gridbtn" id="gridBtn" aria-pressed="false" aria-label="Grid lines" title="Grid lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
   </section>
   <aside id="side">
@@ -338,6 +342,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </main>
 <div class="start" id="start" role="dialog" aria-modal="true" aria-labelledby="stT">
   <div class="sbox">
+    <div class="st-logo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f2023"/><g fill="#3d8bff"><rect x="56" y="56" width="88" height="22"/><rect x="56" y="56" width="22" height="88"/><rect x="368" y="434" width="88" height="22"/><rect x="434" y="368" width="22" height="88"/></g><g fill="#ffffff"><rect x="120" y="136" width="56" height="240"/><rect x="120" y="136" width="116" height="52"/><rect x="120" y="234" width="96" height="48"/></g><rect x="256" y="136" width="44" height="240" fill="#ffffff"/><rect x="356" y="136" width="44" height="240" fill="#ffffff"/><polygon points="300,136 328,200 356,136 356,222 328,294 300,222" fill="#3d8bff"/><rect x="404" y="92" width="36" height="36" fill="#9cc3ff"/></svg><span>Fix&amp;Mix</span></div>
     <h2 class="st-h" id="stT">New project</h2>
     <p class="st-sub">Pick a canvas shape, add your images, then start editing.</p>
     <div class="st-sec"><b>1. Aspect ratio</b>
@@ -746,8 +751,8 @@ $('#bclear').addEventListener('click',()=>{const L=layers[sel];if(!L)return;cons
 
 // free transform (T key): corners scale proportionally, hold Shift for free ratio
 let tMode=null,tdrag=null;const tbox=$('#tbox');
-let gridOn=false;try{gridOn=localStorage.getItem('fm_grid')==='1'}catch(e){}
-function placeGrid(){const gb=$('#gridBtn'),go=$('#gridov');gb.style.display=pv?'flex':'none';gb.setAttribute('aria-pressed',gridOn);if(!pv||!gridOn){go.style.display='none';return}
+let gridOn=false,snapOn=true;try{gridOn=localStorage.getItem('fm_grid')==='1';snapOn=localStorage.getItem('fm_snap')!=='0'}catch(e){}
+function placeGrid(){const gb=$('#gridBtn'),go=$('#gridov'),sb=$('#snapBtn');gb.style.display=sb.style.display=pv?'flex':'none';sb.setAttribute('aria-pressed',snapOn);gb.setAttribute('aria-pressed',gridOn);if(!pv||!gridOn){go.style.display='none';return}
  const g=geo(),sr=stage.getBoundingClientRect(),R=curR();Object.assign(go.style,{display:'block',left:g.ox-sr.left+'px',top:g.oy-sr.top+'px',width:R.w*g.k+'px',height:R.h*g.k+'px'})}
 function showGuides(gx,gy){const g=geo(),sr=stage.getBoundingClientRect(),R=curR(),V=$('#gdV'),Hh=$('#gdH');
  if(gx==null)V.style.display='none';else Object.assign(V.style,{display:'block',left:g.ox-sr.left+(gx-R.x)*g.k-.5+'px',top:g.oy-sr.top+'px',width:'1px',height:R.h*g.k+'px'});
@@ -767,7 +772,7 @@ let ttap=null;tbox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopP
  tdrag={h:e.target.dataset.h||'m',k:geo().k,px:e.clientX,py:e.clientY,c:{x:L.x,y:L.y,w:L.w,h:L.h}}});
 tbox.addEventListener('pointermove',e=>{if(!tdrag||!tMode)return;const L=tMode.L,{c,h}=tdrag,dx=(e.clientX-tdrag.px)/tdrag.k,dy=(e.clientY-tdrag.py)/tdrag.k,mn=8;
  if(h==='m'){L.x=c.x+dx;L.y=c.y+dy;if(ttap&&Math.hypot(e.clientX-ttap.x,e.clientY-ttap.y)>12)ttap=null;
-  const R=curR(),th=9/tdrag.k;let gx=null,gy=null;
+  const R=curR(),th=snapOn?9/tdrag.k:-1;let gx=null,gy=null;
   for(const[t,o]of[[R.x+R.w/2,L.w/2],[R.x,0],[R.x+R.w,L.w]]){if(Math.abs(L.x+o-t)<th){L.x=t-o;gx=t;break}}
   for(const[t,o]of[[R.y+R.h/2,L.h/2],[R.y,0],[R.y+R.h,L.h]]){if(Math.abs(L.y+o-t)<th){L.y=t-o;gy=t;break}}
   showGuides(gx,gy)}
@@ -783,7 +788,8 @@ tbox.addEventListener('pointermove',e=>{if(!tdrag||!tMode)return;const L=tMode.L
  tPreview(L)});
 ['pointerup','pointercancel'].forEach(t=>tbox.addEventListener(t,()=>{tdrag=null;showGuides(null,null)}));
 $('#gridBtn').addEventListener('click',e=>{e.stopPropagation();gridOn=!gridOn;try{localStorage.setItem('fm_grid',gridOn?'1':'0')}catch(_){}placeGrid()});
-['pointerdown','pointerup'].forEach(t=>$('#gridBtn').addEventListener(t,e=>e.stopPropagation()));
+$('#snapBtn').addEventListener('click',e=>{e.stopPropagation();snapOn=!snapOn;try{localStorage.setItem('fm_snap',snapOn?'1':'0')}catch(_){}placeGrid();$('#status').textContent=snapOn?'Snap on':'Snap off'});
+['pointerdown','pointerup'].forEach(t=>['#gridBtn','#snapBtn'].forEach(q=>$(q).addEventListener(t,e=>e.stopPropagation())));
 addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k==='enter'){e.preventDefault();endT(true)}else if(k==='escape'){e.preventDefault();endT(false)}});
 
 // history (undo / redo)
