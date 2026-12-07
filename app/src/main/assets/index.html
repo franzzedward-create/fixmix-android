@@ -393,7 +393,7 @@ header #exp{margin-left:auto}
 </div>
 <div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
   <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
-  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>4K, AI-rebuilt sharpness and texture, pro grading and lighting</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>2K HD, AI-rebuilt sharpness and texture, pro grading and lighting</span></button>
   <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
@@ -1683,9 +1683,9 @@ async function upscale4x(src,W,H,prog){const m=await getGan(),P=96,pad=8,OW=W*4,
   const iw=Math.min(P,W-tx)*4,ih=Math.min(P,H-ty)*4,ox=(tx-x0)*4,oy=(ty-y0)*4,w4=w*4;
   for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){const j=((oy+y)*w4+ox+x)*3,i=((ty*4+y)*OW+tx*4+x)*4;out[i]=o[j]*255;out[i+1]=o[j+1]*255;out[i+2]=o[j+2]*255;out[i+3]=255}
   prog(++n/tiles);if(n%4===0)await new Promise(r=>setTimeout(r,0))}return out}
-// AI enhanced: the photo is rebuilt at 4K (3840 px on the long side, or its own size if bigger) by the GAN; colors and every edit come from your
+// AI enhanced: the photo is rebuilt at 2K HD (2560 px on the long side) by the GAN; colors and every edit come from your
 // image, the GAN supplies the texture and sharpness (fully for soft photos, half for already-sharp ones); faces get a lighter touch
-async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),S=Math.max(1,3840/Math.max(W,H)),OW=Math.round(W*S),OH=Math.round(H*S),zones=faceZones(W,H);zones.forEach(z=>{z.x*=S;z.y*=S;z.r*=S});
+async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),S=2560/Math.max(W,H),OW=Math.round(W*S),OH=Math.round(H*S),zones=faceZones(W,H);zones.forEach(z=>{z.x*=S;z.y*=S;z.r*=S});
  const iw=Math.max(16,Math.round(OW/4)),ih=Math.max(16,Math.round(OH/4)),small=resizeRGBA(src,W,H,iw,ih);
  let ai=await upscale4x(small,iw,ih,v=>prog(v*.8,'AI enhancing'));if(iw*4!==OW||ih*4!==OH)ai=resizeRGBA(ai,iw*4,ih*4,OW,OH);
  prog(.82,'Restoring detail');await new Promise(r=>setTimeout(r,0));const su=S===1?new Uint8ClampedArray(src):resizeRGBA(src,W,H,OW,OH),d=new Uint8ClampedArray(su),n=OW*OH;
