@@ -26,8 +26,8 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 /**
- * Fix&Mix: wraps the editor (assets/index.html) in a full screen WebView.
- * Adds a photo picker for the page's file inputs and a bridge that saves exports to Pictures/FixMix.
+ * FixMhe: wraps the editor (assets/index.html) in a full screen WebView.
+ * Adds a photo picker for the page's file inputs and a bridge that saves exports to Pictures/FixMhe.
  */
 public class MainActivity extends Activity {
 
@@ -137,14 +137,14 @@ public class MainActivity extends Activity {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FixMix");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FixMhe");
                     v.put(MediaStore.MediaColumns.IS_PENDING, 1);
                     ContentResolver cr = getContentResolver();
                     pendingUri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                     if (pendingUri == null) return false;
                     out = cr.openOutputStream(pendingUri);
                 } else {
-                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FixMix");
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FixMhe");
                     if (!dir.exists() && !dir.mkdirs()) {
                         dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
                     }
@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
                 } else if (pendingFile != null) {
                     MediaScannerConnection.scanFile(MainActivity.this, new String[]{pendingFile.getAbsolutePath()}, null, null);
                 }
-                toast("Saved " + fileName + " to Pictures/FixMix");
+                toast("Saved " + fileName + " to Pictures/FixMhe");
                 pendingUri = null;
                 pendingFile = null;
                 return true;
