@@ -393,7 +393,7 @@ header #exp{margin-left:auto}
 </div>
 <div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
   <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
-  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>Higher resolution, sharper detail, pro grading and lighting</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>4K, AI-rebuilt sharpness and texture, pro grading and lighting</span></button>
   <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
@@ -1625,9 +1625,9 @@ $('#expStd').addEventListener('click',()=>{expDlg(false);busy(true);$('#status')
  setTimeout(async()=>{try{const[W,H]=outSize(8000),src=compose(crop,W,H,true);xprog(.5);await applyPortrait(src.data,W,H);xprog(.85,'Saving');await deliver(src,W,H,'');xprog(1)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.'}setTimeout(()=>xprog(null),250);busy(false)},40)});
 $('#expAI').addEventListener('click',()=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';xprog(.02,'Preparing');
  setTimeout(async()=>{
-  let W,H,src;try{[W,H]=outSize(6000);src=compose(crop,W,H,true)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.';busy(false);return}
+  let W,H,src;try{[W,H]=outSize(4096);src=compose(crop,W,H,true)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.';busy(false);return}
   try{const o=await aiFinish(src.data,W,H,(f,t)=>{$('#status').textContent=(t||'AI enhancing')+' '+Math.round(f*100)+'%';xprog(.03+f*.92,t||'AI enhancing')});xprog(.97,'Saving');await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'');xprog(1)}
-  catch(err){console.warn('enhance',err);$('#status').textContent='Saving without AI enhance…';try{await deliver(src,W,H,'')}catch(e2){$('#status').textContent='Export failed, image may be too large for this device.'}}
+  catch(err){console.warn('enhance',err);xprog(.95,'AI could not run on this device, saving standard');$('#status').textContent='AI enhance could not run here: '+((err&&err.message)||'not enough memory');try{await deliver(src,W,H,'')}catch(e2){$('#status').textContent='Export failed, image may be too large for this device.'}}
   setTimeout(()=>xprog(null),250);busy(false)},40)});
 
 // AI enhance: ESRGAN super-resolution (2x), then light sharpening and grain at the new size
@@ -1668,18 +1668,32 @@ function sharpness(src,W,H,sc=1){const s=Math.min(1,800/Math.max(W,H))/sc,w=Math
 function resizeRGBA(d,W,H,W2,H2){const a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(d instanceof Uint8ClampedArray?d:new Uint8ClampedArray(d),W,H),0,0);const b=mkC(W2,H2),g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(a,0,0,W2,H2);return g.getImageData(0,0,W2,H2).data}
 // AI enhanced: soft or blurry photos are shrunk first and rebuilt by the super-resolution model, so edges and textures come back crisp at full
 // (or double) resolution; colors and edits come from your image, only the detail comes from the model; faces keep a lighter touch
-async function aiFinish(src,W,H,prog){const zones=faceZones(W,H),sh=sharpness(src,W,H),So=Math.max(W,H)<=2400?2:1,OW=W*So,OH=H*So;
- // shrink until the photo looks sharp at that size, so the model rebuilds the missing detail
- let f=1;if(sh<.3)for(const t of[1.5,2,3,4,6]){f=t;if(sharpness(src,W,H,t)>=.3)break}if(So===1)f=Math.max(f,2);
- const sw=Math.max(16,Math.round(W/f)),shh=Math.max(16,Math.round(H/f)),small=f>1?resizeRGBA(src,W,H,sw,shh):src;
- const passes=Math.max(1,Math.min(OW*OH<=9e6?3:1,Math.ceil(Math.log2(So*f)-.01)));let cur=small,cw=sw,ch=shh;
- for(let pI=0;pI<passes;pI++){const base=pI/passes,span=.8/passes;cur=await upscale2x(cur,cw,ch,v=>prog(base*.8+v*span,'AI enhancing'));cw*=2;ch*=2}
- const ai=(cw===OW&&ch===OH)?cur:resizeRGBA(cur,cw,ch,OW,OH),su=So===1?src:resizeRGBA(src,W,H,OW,OH);zones.forEach(z=>{z.x*=So;z.y*=So;z.r*=So});
- prog(.84,'Restoring detail');await new Promise(r=>setTimeout(r,0));
- const rl=Math.max(2,Math.round(1.1*f*So)),lpA=lowpass(ai,OW,OH,rl),lpS=lowpass(su,OW,OH,rl),d=new Uint8ClampedArray(su),kb=f>1?.9:.7,lim=f>1?70:40;
- for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const p=y*OW+x,i=p*4;let k=kb;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)k=Math.min(k,kb*.72+kb*.28*Math.max(0,(dd-.8)/.5))}
-  for(let c=0;c<3;c++){const det=Math.max(-lim,Math.min(lim,(ai[i+c]-lpA[c][p])-(su[i+c]-lpS[c][p])));d[i+c]=su[i+c]+det*k}}
- sharpen(d,OW,OH,f>1?.22:.12);
+// GAN super-resolution (ESRGAN RRDN "gans", x4): rebuilds real-looking texture and crisp edges, the closest to a DSLR look that runs on the device
+let ganM=null;
+async function getGan(){await loadTf();if(ganM)return ganM;try{await tf.setBackend('webgl')}catch(e){}await tf.ready();
+ if(!window.__fmGanReg){class MultiplyBeta extends tf.layers.Layer{constructor(c){super(c);this.beta=.2}call(i){return tf.mul(Array.isArray(i)?i[0]:i,this.beta)}static get className(){return'MultiplyBeta'}}
+  class PixelShuffle4x extends tf.layers.Layer{constructor(c){super(c)}computeOutputShape(s){return[s[0],s[1]?s[1]*4:null,s[2]?s[2]*4:null,3]}call(i){return tf.depthToSpace(Array.isArray(i)?i[0]:i,4,'NHWC')}static get className(){return'PixelShuffle4x'}}
+  tf.serialization.registerClass(MultiplyBeta);tf.serialization.registerClass(PixelShuffle4x);window.__fmGanReg=1}
+ await loadScript('esrgan-g.js',()=>window.__esrG);const M=window.__esrG,bs=atob(M.b),u8=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);
+ ganM=await tf.loadLayersModel(tf.io.fromMemory({modelTopology:M.t,weightSpecs:M.s,weightData:u8.buffer}));window.__esrG=null;return ganM}
+async function upscale4x(src,W,H,prog){const m=await getGan(),P=96,pad=8,OW=W*4,OH=H*4,out=new Uint8ClampedArray(OW*OH*4),tiles=Math.ceil(W/P)*Math.ceil(H/P);let n=0;
+ for(let ty=0;ty<H;ty+=P)for(let tx=0;tx<W;tx+=P){const x0=Math.max(0,tx-pad),y0=Math.max(0,ty-pad),x1=Math.min(W,tx+P+pad),y1=Math.min(H,ty+P+pad),w=x1-x0,h=y1-y0,f=new Float32Array(w*h*3);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y0+y)*W+x0+x)*4,j=(y*w+x)*3;f[j]=src[i]/255;f[j+1]=src[i+1]/255;f[j+2]=src[i+2]/255}
+  const t=tf.tidy(()=>m.predict(tf.tensor4d(f,[1,h,w,3])).clipByValue(0,1)),o=await t.data();t.dispose();
+  const iw=Math.min(P,W-tx)*4,ih=Math.min(P,H-ty)*4,ox=(tx-x0)*4,oy=(ty-y0)*4,w4=w*4;
+  for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){const j=((oy+y)*w4+ox+x)*3,i=((ty*4+y)*OW+tx*4+x)*4;out[i]=o[j]*255;out[i+1]=o[j+1]*255;out[i+2]=o[j+2]*255;out[i+3]=255}
+  prog(++n/tiles);if(n%4===0)await new Promise(r=>setTimeout(r,0))}return out}
+// AI enhanced: the photo is rebuilt at 4K (3840 px on the long side, or its own size if bigger) by the GAN; colors and every edit come from your
+// image, the GAN supplies the texture and sharpness (fully for soft photos, half for already-sharp ones); faces get a lighter touch
+async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),S=Math.max(1,3840/Math.max(W,H)),OW=Math.round(W*S),OH=Math.round(H*S),zones=faceZones(W,H);zones.forEach(z=>{z.x*=S;z.y*=S;z.r*=S});
+ const iw=Math.max(16,Math.round(OW/4)),ih=Math.max(16,Math.round(OH/4)),small=resizeRGBA(src,W,H,iw,ih);
+ let ai=await upscale4x(small,iw,ih,v=>prog(v*.8,'AI enhancing'));if(iw*4!==OW||ih*4!==OH)ai=resizeRGBA(ai,iw*4,ih*4,OW,OH);
+ prog(.82,'Restoring detail');await new Promise(r=>setTimeout(r,0));const su=S===1?new Uint8ClampedArray(src):resizeRGBA(src,W,H,OW,OH),d=new Uint8ClampedArray(su),n=OW*OH;
+ const soft=sh<.3||S>1.4,kb=soft?1:.55,rl=Math.max(2,Math.round(OW/900)),fz=new Float32Array(n).fill(1);
+ for(const z of zones){const x0=Math.max(0,Math.floor(z.x-z.r*1.3)),x1=Math.min(OW,Math.ceil(z.x+z.r*1.3)),y0=Math.max(0,Math.floor(z.y-z.r*1.3)),y1=Math.min(OH,Math.ceil(z.y+z.r*1.3));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)fz[y*OW+x]=Math.min(fz[y*OW+x],.75+.25*Math.max(0,(dd-.8)/.5))}}
+ for(let c=0;c<3;c++){const df=new Float32Array(n);for(let i=0;i<n;i++)df[i]=ai[i*4+c]-su[i*4+c];const lp=bxBlur(bxBlur(df,OW,OH,rl),OW,OH,rl);for(let i=0;i<n;i++){const det=Math.max(-90,Math.min(90,df[i]-lp[i]));d[i*4+c]=su[i*4+c]+det*kb*fz[i]}
+  prog(.84+c*.02);await new Promise(r=>setTimeout(r,0))}
+ sharpen(d,OW,OH,.12);
  prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
 // portrait subject matte: 1) find the main people on the whole frame, 2) re-run the matting model on a tight crop at higher resolution
 // for hair-level edges, 3) snap the matte to real image edges with a guided filter, then scale to the output size
