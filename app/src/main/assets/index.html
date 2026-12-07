@@ -383,7 +383,7 @@ header #exp{margin-left:auto}
 </div>
 <div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
   <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
-  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>Sharper detail, pro lighting and grading, portrait blur when there's a person</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>Higher resolution, sharper detail, pro grading and lighting</span></button>
   <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
@@ -1521,7 +1521,7 @@ async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if
    const todo=Ls.filter(L=>!L.people);for(let i=0;i<todo.length;i++){$('#busyT').textContent='Finding people';busyProg(.6+.4*i/todo.length);await new Promise(r=>setTimeout(r,0));await detectPeople(todo[i])}
    busyProg(1);await new Promise(r=>setTimeout(r,150))}
   catch(err){pnote('Person finder unavailable');return}finally{busyProg(null);busyPill(null)}}
- ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));if(ball.length){faceModel().catch(()=>{});segModel().catch(()=>{})}
+ ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));if(!bperson&&ball.length){let bi=0,ba=-1;ball.forEach((it,n)=>{const b=it.P.box,a=(b.x1-b.x0)*(b.y1-b.y0)*(it.L.w/it.L.work.width)**2;if(a>ba){ba=a;bi=n}});bperson=ball[bi];setTimeout(()=>{const el=document.querySelector('.pp[data-n="'+bi+'"]');if(el)el.click()},0)}if(ball.length){faceModel().catch(()=>{});segModel().catch(()=>{})}
  if(!ball.length){pnote('No people found');bperson=null;return syncBodyUI()}
  if(bperson&&!ball.some(a=>a.L===bperson.L&&a.P===bperson.P))bperson=null;
  $('#people').innerHTML=ball.map(({P},n)=>`<button class="pp${bperson&&bperson.P===P?' on':''}" data-n="${n}" aria-pressed="${!!(bperson&&bperson.P===P)}"><canvas width="136" height="168"></canvas><span>Person ${n+1}</span></button>`).join('');
@@ -1583,7 +1583,7 @@ function showTab(t){if(pan&&t!=='frame')endPan();if(t!=='canvas'){if(tool==='cro
  $('#pane-canvas').hidden=t!=='canvas';$('#pane-color').hidden=t!=='color';$('#pane-frame').hidden=t!=='frame';$('#pane-body').hidden=t!=='body';if(t==='frame')renderFrame();if(t==='body')renderBody();else bmk.innerHTML='';$('#side').scrollTop=0;try{localStorage.setItem('darkroom_tab',t)}catch(e){}}
 $('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.t)});
 $('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const T=['canvas','color','frame','body'],c=T.findIndex(t=>!$('#pane-'+t).hidden),t=T[(c+(e.key==='ArrowRight'?1:3))%4];showTab(t);$('.tabs [data-t='+t+']').focus()});
-try{const t=localStorage.getItem('darkroom_tab');if(t==='color'||t==='frame'||t==='body')showTab(t)}catch(e){}
+
 
 // export
 const dlP=(window.claude&&claude.use)?claude.use('downloads').catch(()=>null):Promise.resolve(null);
@@ -1650,15 +1650,24 @@ function colorPop(d,W,H,zones){const n=W*H,Lm=new Float32Array(n);for(let i=0,p=
   const cl=(Lm[p]-Lb[p])*.1*fz;r+=cl;g+=cl;b+=cl;
   const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx>0?(mx-mn)/mx:0,skin=(r>g&&g>b&&r-b>15&&r-b<130&&sat<.6)?1:0,vib=.14*(1-sat)*(1-skin*.7)*(.6+.4*fz),avg=(r+g+b)/3;
   r+=(r-avg)*vib;g+=(g-avg)*vib;b+=(b-avg)*vib;d[i]=curve[Math.max(0,Math.min(255,r|0))];d[i+1]=curve[Math.max(0,Math.min(255,g|0))];d[i+2]=curve[Math.max(0,Math.min(255,b|0))]}}
-async function aiFinish(src,W,H,prog){const zones=faceZones(W,H);let d,OW,OH;
- if(Math.max(W,H)<=2400){d=await upscale2x(src,W,H,f=>prog(f*.85));OW=W*2;OH=H*2;zones.forEach(z=>{z.x*=2;z.y*=2;z.r*=2});sharpen(d,OW,OH,.18)}
- else{// big photo: run the model at half size, take only its fine detail and add it onto the full-size image
-  const hw=Math.round(W/2),hh=Math.round(H/2),a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(src),W,H),0,0);const b=mkC(hw,hh),bg=b.getContext('2d',{willReadFrequently:true});bg.imageSmoothingQuality='high';bg.drawImage(a,0,0,hw,hh);
-  const up=await upscale2x(bg.getImageData(0,0,hw,hh).data,hw,hh,f=>prog(f*.8)),uw=hw*2,uh=hh*2,uc=mkC(uw,uh);uc.getContext('2d').putImageData(new ImageData(up,uw,uh),0,0);const fc=mkC(W,H),fg=fc.getContext('2d',{willReadFrequently:true});fg.drawImage(uc,0,0,W,H);const ai=fg.getImageData(0,0,W,H).data;
-  prog(.86);await new Promise(r=>setTimeout(r,0));const lpA=lowpass(ai,W,H,2),lpS=lowpass(src,W,H,2);d=new Uint8ClampedArray(src);OW=W;OH=H;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4;let k=.6;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)k=Math.min(k,.3+.3*Math.max(0,(dd-.8)/.5))}
-   for(let c=0;c<3;c++){const det=Math.max(-28,Math.min(28,(ai[i+c]-lpA[c][p])-(src[i+c]-lpS[c][p])));d[i+c]=src[i+c]+det*k}}
-  sharpen(d,OW,OH,.1)}
+// how sharp the photo already is (fine detail vs medium detail); low means soft or blurry
+function sharpness(src,W,H,sc=1){const s=Math.min(1,800/Math.max(W,H))/sc,w=Math.max(8,Math.round(W*s)),h=Math.max(8,Math.round(H*s)),a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(src),W,H),0,0);const c=mkC(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(a,0,0,w,h);
+ const d=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const b1=bxBlur(L,w,h,1),b4=bxBlur(L,w,h,4);let e1=0,e4=0;for(let i=0;i<w*h;i++){e1+=Math.abs(L[i]-b1[i]);e4+=Math.abs(L[i]-b4[i])}return e1/Math.max(1e-3,e4)}
+function resizeRGBA(d,W,H,W2,H2){const a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(d instanceof Uint8ClampedArray?d:new Uint8ClampedArray(d),W,H),0,0);const b=mkC(W2,H2),g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(a,0,0,W2,H2);return g.getImageData(0,0,W2,H2).data}
+// AI enhanced: soft or blurry photos are shrunk first and rebuilt by the super-resolution model, so edges and textures come back crisp at full
+// (or double) resolution; colors and edits come from your image, only the detail comes from the model; faces keep a lighter touch
+async function aiFinish(src,W,H,prog){const zones=faceZones(W,H),sh=sharpness(src,W,H),So=Math.max(W,H)<=2400?2:1,OW=W*So,OH=H*So;
+ // shrink until the photo looks sharp at that size, so the model rebuilds the missing detail
+ let f=1;if(sh<.3)for(const t of[1.5,2,3,4,6]){f=t;if(sharpness(src,W,H,t)>=.3)break}if(So===1)f=Math.max(f,2);
+ const sw=Math.max(16,Math.round(W/f)),shh=Math.max(16,Math.round(H/f)),small=f>1?resizeRGBA(src,W,H,sw,shh):src;
+ const passes=Math.max(1,Math.min(OW*OH<=9e6?3:1,Math.ceil(Math.log2(So*f)-.01)));let cur=small,cw=sw,ch=shh;
+ for(let pI=0;pI<passes;pI++){const base=pI/passes,span=.8/passes;cur=await upscale2x(cur,cw,ch,v=>prog(base*.8+v*span,'AI enhancing'));cw*=2;ch*=2}
+ const ai=(cw===OW&&ch===OH)?cur:resizeRGBA(cur,cw,ch,OW,OH),su=So===1?src:resizeRGBA(src,W,H,OW,OH);zones.forEach(z=>{z.x*=So;z.y*=So;z.r*=So});
+ prog(.84,'Restoring detail');await new Promise(r=>setTimeout(r,0));
+ const rl=Math.max(2,Math.round(1.1*f*So)),lpA=lowpass(ai,OW,OH,rl),lpS=lowpass(su,OW,OH,rl),d=new Uint8ClampedArray(su),kb=f>1?.9:.7,lim=f>1?70:40;
+ for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const p=y*OW+x,i=p*4;let k=kb;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)k=Math.min(k,kb*.72+kb*.28*Math.max(0,(dd-.8)/.5))}
+  for(let c=0;c<3;c++){const det=Math.max(-lim,Math.min(lim,(ai[i+c]-lpA[c][p])-(su[i+c]-lpS[c][p])));d[i+c]=su[i+c]+det*k}}
+ sharpen(d,OW,OH,f>1?.22:.12);
  prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
 // portrait subject matte: 1) find the main people on the whole frame, 2) re-run the matting model on a tight crop at higher resolution
 // for hair-level edges, 3) snap the matte to real image edges with a guided filter, then scale to the output size
