@@ -26,8 +26,8 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 /**
- * FixMhe: wraps the editor (assets/index.html) in a full screen WebView.
- * Adds a photo picker for the page's file inputs and a bridge that saves exports to Pictures/FixMhe.
+ * Fix&Mix: wraps the editor (assets/index.html) in a full screen WebView.
+ * Adds a photo picker for the page's file inputs and a bridge that saves exports to Pictures/Fix&Mix.
  */
 public class MainActivity extends Activity {
 
@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
         private File pendingFile;
         private String fileName;
 
-        /** Next free name FM_Image_NN.ext, counting what is already in Pictures/FixMhe. */
+        /** Next free name FM_Image_NN.ext, counting what is already in Pictures/Fix&Mix. */
         @JavascriptInterface
         public String nextName(String ext) {
             int max = 0;
@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 29) {
                     String[] proj = {MediaStore.MediaColumns.DISPLAY_NAME};
                     String selq = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
-                    String[] args = {Environment.DIRECTORY_PICTURES + "/FixMhe%", "FM_Image_%"};
+                    String[] args = {Environment.DIRECTORY_PICTURES + "/Fix&Mix%", "FM_Image_%"};
                     android.database.Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, selq, args, null);
                     if (c != null) {
                         while (c.moveToNext()) {
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
                         c.close();
                     }
                 } else {
-                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FixMhe");
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Fix&Mix");
                     String[] names = dir.list();
                     if (names != null) for (String n : names) {
                         java.util.regex.Matcher m = pat.matcher(n);
@@ -169,14 +169,14 @@ public class MainActivity extends Activity {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FixMhe");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Fix&Mix");
                     v.put(MediaStore.MediaColumns.IS_PENDING, 1);
                     ContentResolver cr = getContentResolver();
                     pendingUri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                     if (pendingUri == null) return false;
                     out = cr.openOutputStream(pendingUri);
                 } else {
-                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FixMhe");
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Fix&Mix");
                     if (!dir.exists() && !dir.mkdirs()) {
                         dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
                     }
@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
                 } else if (pendingFile != null) {
                     MediaScannerConnection.scanFile(MainActivity.this, new String[]{pendingFile.getAbsolutePath()}, null, null);
                 }
-                toast("Saved " + fileName + " to Pictures/FixMhe");
+                toast("Saved " + fileName + " to Pictures/Fix&Mix");
                 pendingUri = null;
                 pendingFile = null;
                 return true;
