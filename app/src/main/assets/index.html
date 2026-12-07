@@ -232,10 +232,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px rgba(255,255,255,.18);cursor:pointer;padding:0}
 .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}.sw button:disabled{opacity:.35;cursor:default}
 .sw button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(20,20,22,.85);color:#e8ebf2;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;z-index:8;pointer-events:none;backdrop-filter:blur(6px)}
+.busy{display:none;flex-direction:column;gap:8px;margin:10px 0 4px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600}.busyrow{display:flex;align-items:center;gap:8px}
 .busy .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--acc);animation:spn .8s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.busy .spin{animation:none}}
-.bbar{width:90px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;display:none}.bbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+
+.bbar{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;display:none}.bbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
 </style>
 </head>
 <body>
@@ -245,7 +246,6 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   <button class="btn" id="undoB" disabled aria-label="Undo (Ctrl+Z)">Undo</button>
   <button class="btn" id="redoB" disabled aria-label="Redo (Ctrl+Shift+Z)">Redo</button>
   <button class="btn" id="newP">New project</button>
-  <button class="btn" id="ai" disabled>AI Enhance</button>
   <button class="btn pri" id="exp" disabled>Export</button>
 </header>
 <main>
@@ -266,7 +266,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <span class="tag" id="tag">Original</span>
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
-    <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div><div class="busy" id="busy" role="status" aria-live="polite"><span class="spin"></span><span id="busyT"></span><span class="bbar"><i id="busyBar"></i></span></div>
+    <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
     <button class="gridbtn" id="snapBtn" aria-pressed="true" aria-label="Snap to center" title="Snap to center" style="top:56px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
     <button class="gridbtn" id="gridBtn" aria-pressed="false" aria-label="Grid lines" title="Grid lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
   </section>
@@ -329,6 +329,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div class="pane" id="pane-body" role="tabpanel" hidden>
     <h2>Person</h2>
     <div class="people" id="people"></div>
+    <div class="busy" id="busy" role="status" aria-live="polite"><div class="busyrow"><span class="spin"></span><span id="busyT"></span></div><span class="bbar"><i id="busyBar"></i></span></div>
     <h2>AI looks</h2>
     <div class="ratios" id="blooks"></div>
     <h2>Retouch</h2>
@@ -505,7 +506,7 @@ function startProject(W,H,imgs){try{resetView();stage.style.touchAction='none'}c
  sel=layers.length-1;fast=null;fastT=null;comp=null;gID=null;updB();
  if(img)setRef(img);else document.querySelectorAll('.look').forEach(el=>{const p=document.createElement('span');p.className='ph';el.firstElementChild.replaceWith(p)});
  crop={x:0,y:0,w:pv.width,h:pv.height};ratio=0;cropMode=false;$('#cropBtn').disabled=false;$('#cropRst').disabled=false;syncCrop();renderLayers();
- $('#drop').style.display='none';cv.style.display='block';$('#exp').disabled=false;$('#ai').disabled=false;
+ $('#drop').style.display='none';cv.style.display='block';$('#exp').disabled=false;
  $('#status').textContent=W+' × '+H;compDirty=true;queue();hst=[];hix=-1;commit();fdone=false;fslots=[0,1,2,3,4,5];fAsp=0;renderFrame();try{txDef.size=Math.max(12,Math.round(Math.min(FW,FH)*.09))}catch(e){}}
 async function addImages(files){if(!pv){openStart(files);return}let n=0;
  for(const f of files){if(!f||!f.type.startsWith('image/'))continue;let im;try{im=await readImg(f)}catch(err){$('#status').textContent='Could not read '+f.name;continue}
@@ -1259,7 +1260,7 @@ $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)
 function layerAt(p){for(let i=layers.length-1;i>=0;i--){const L=layers[i];if(!L.vis||!inE(L,p))continue;const q=toLocal(L,p);
  if(q.x<0||q.y<0||q.x>=L.cache.width||q.y>=L.cache.height)continue;if(L.text)return L;if(L.cache.getContext('2d',{willReadFrequently:true}).getImageData(q.x|0,q.y|0,1,1).data[3]>10)return L}return null}
 function canvasTap(e){if(!pv||cropMode||(tool&&tool!=='text'))return;const now=performance.now();
- if(ctap&&now-ctap.t<350&&Math.hypot(e.clientX-ctap.x,e.clientY-ctap.y)<24){ctap=null;const L=layerAt(toPv(e));if(!L)return;sel=layers.indexOf(L);renderLayers();startT()}
+ if(ctap&&now-ctap.t<350&&Math.hypot(e.clientX-ctap.x,e.clientY-ctap.y)<24){ctap=null;const L=layerAt(toPv(e));if(!L)return;sel=layers.indexOf(L);renderLayers();startT();if(L.text){if(tool!=='text'){tool='text';toolUI()}syncText();const ta=$('#txStr');setTimeout(()=>{try{ta.focus({preventScroll:false});ta.select()}catch(_){}},60)}}
  else{ctap={t:now,x:e.clientX,y:e.clientY};if(tool==='text'){const L=layerAt(toPv(e));if(L&&L.text&&layers.indexOf(L)!==sel){sel=layers.indexOf(L);renderLayers()}}}}
 
 // text: text layers rendered from settings, so they stay sharp at any export size
@@ -1512,7 +1513,7 @@ async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if
 const btOp=(mk)=>{if(!bperson)return null;const L=bperson.L,P=bperson.P;let o=L.warps.find(q=>q.bt&&q.pid===P.id);if(!o&&mk&&P.face){o={bt:1,pid:P.id,amt:0,F:[...P.face,...(P.faceX||[])].map(p=>[+p.x.toFixed(1),+p.y.toFixed(1)]),p:{}};L.warps=[o,...L.warps]}return o};
 const btAny=o=>Object.values(o.p).some(x=>Array.isArray(x)?x[0]>0:x>0);
 function bFinish(){if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()}
-let busyN=0;function busyPill(t){busyN+=t?1:-1;busyN=Math.max(0,busyN);const b=$('#busy');if(t)$('#busyT').textContent=t;b.style.display=busyN?'flex':'none'}
+let busyN=0;function busyPill(t){busyN+=t?1:-1;busyN=Math.max(0,busyN);const b=$('#busy');if(t)$('#busyT').textContent=t;b.style.display=busyN?'flex':'none';if(busyN&&$('#pane-body').hidden===false)b.scrollIntoView({block:'nearest'})}
 const getFace=(L,P)=>P.faceP||(P.faceP=detectFace(L,P).catch(e=>{console.warn('face',e);P.face=null;return null}));
 const getSeg=(L,P)=>P.segP||(P.segP=segPerson(L,P).catch(e=>{console.warn('seg',e);P.seg=null;return null}).finally(()=>{P.segDone=1}));
 function busyProg(f){const b=$('#busyBar');b.parentElement.style.display=f==null?'none':'block';if(f!=null)b.style.width=Math.round(f*100)+'%'}
@@ -1569,20 +1570,24 @@ $('#mclose').addEventListener('click',()=>$('#modal').style.display='none');
 async function deliver(o,W,H,suffix){const c=mkC(W,H);c.getContext('2d').putImageData(o,0,0);
  let tr=false;for(let i=3;i<o.data.length;i+=4)if(o.data[i]<255){tr=true;break}
  const ext=tr?'png':'jpg',blob=await new Promise(r=>c.toBlob(r,tr?'image/png':'image/jpeg',.95));
- if(window.FixMixNative){const fn=name+suffix+'.'+ext,buf=new Uint8Array(await blob.arrayBuffer());let ok=FixMixNative.begin(fn,blob.type);
+ const fn=outName(ext);
+ if(window.FixMixNative){const buf=new Uint8Array(await blob.arrayBuffer());let ok=FixMixNative.begin(fn,blob.type);
   for(let i=0;ok&&i<buf.length;i+=786432){let s_='';const part=buf.subarray(i,i+786432);for(let j=0;j<part.length;j+=32768)s_+=String.fromCharCode.apply(null,part.subarray(j,j+32768));ok=FixMixNative.append(btoa(s_));$('#status').textContent='Saving '+Math.min(100,Math.round((i+786432)/buf.length*100))+'%';await new Promise(r=>setTimeout(r,0))}
   ok=ok&&FixMixNative.finish();$('#status').textContent=ok?'Saved to Pictures/FixMhe ('+W+' × '+H+')':'Could not save the file';return}
  const dl=await dlP;
- if(dl){try{await dl.save({filename:name+suffix+'.'+ext,data:blob});$('#status').textContent='Saved '+ext.toUpperCase()+' '+W+' × '+H}
+ if(dl){try{await dl.save({filename:fn,data:blob});$('#status').textContent='Saved '+ext.toUpperCase()+' '+W+' × '+H}
   catch(err){if(err&&err.code==='declined')$('#status').textContent='Save cancelled';else{showModal(blob);$('#status').textContent=W+' × '+H}}}
  else{showModal(blob);$('#status').textContent=W+' × '+H}}
-const busy=on=>{$('#exp').disabled=on;$('#ai').disabled=on};
+const busy=on=>{$('#exp').disabled=on};
 function outSize(cap){const R=crop,qn=FW/pv.width;let W=R.w*qn,H=R.h*qn;const s=Math.min(1,cap/Math.max(W,H));return[Math.max(1,Math.round(W*s)),Math.max(1,Math.round(H*s))]}
+// file names: FM_Image_01, 02, ... (the phone app checks what is already in the folder)
+function outName(ext){try{if(window.FixMixNative&&FixMixNative.nextName)return FixMixNative.nextName(ext)}catch(e){}let n=1;try{n=(+localStorage.getItem('fm_export_n')||0)+1;localStorage.setItem('fm_export_n',n)}catch(e){}return'FM_Image_'+String(n).padStart(2,'0')+'.'+ext}
 $('#exp').addEventListener('click',()=>{
  if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);busy(true);$('#status').textContent='Rendering full size…';
  setTimeout(async()=>{
-  try{const[W,H]=outSize(8000),src=compose(crop,W,H,true);await deliver(src,W,H,'_graded')}
-  catch(err){$('#status').textContent='Export failed, image may be too large for this device.'}
+  let W,H,src;try{[W,H]=outSize(6000);src=compose(crop,W,H,true)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.';busy(false);return}
+  try{const o=await aiFinish(src.data,W,H,f=>{$('#status').textContent='AI enhancing '+Math.round(f*100)+'%'});await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'')}
+  catch(err){console.warn('enhance',err);$('#status').textContent='Saving without AI enhance…';try{await deliver(src,W,H,'')}catch(e2){$('#status').textContent='Export failed, image may be too large for this device.'}}
   busy(false)},40)});
 
 // AI enhance: ESRGAN super-resolution (2x), then light sharpening and grain at the new size
@@ -1606,7 +1611,28 @@ function sharpen(d,W,H,amt){const L=new Float32Array(W*H),T=new Float32Array(W*H
  for(let y=0;y<H;y++){const u=Math.max(0,y-1)*W,dn=Math.min(H-1,y+1)*W,r=y*W;for(let x=0;x<W;x++){const p=r+x,b=(T[u+x]+2*T[p]+T[dn+x])/4,e=(L[p]-b)*amt,i=p*4;d[i]+=e;d[i+1]+=e;d[i+2]+=e}}}
 function addGrain(d,W,H,g){const cs=Math.max(1,Math.round(Math.max(W,H)/2200)),a=g/100*.11*255;
  for(let y=0;y<H;y++){const gy=y/cs|0;for(let x=0;x<W;x++){const i=(y*W+x)*4,l=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255,gx=x/cs|0,n=(hash(gx,gy)+hash(gx+7919,gy+104729)-1)*a*(.25+3*l*(1-l));d[i]+=n;d[i+1]+=n;d[i+2]+=n}}}
-$('#ai').addEventListener('click',()=>{
+// AI finish on export: ESRGAN rebuilds fine detail (2x for smaller images, detail-only at full size for big ones), faces get a lighter touch,
+// then a gentle pro color pop (vibrance that spares skin, soft S-curve, a little clarity). Edits, makeup and grading are already baked in, so they stay.
+function lowpass(d,W,H,r){const n=W*H,o=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];for(let c=0;c<3;c++){const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=d[i*4+c];o[c]=bxBlur(bxBlur(a,W,H,r),W,H,r)}return o}
+function faceZones(W,H){const z=[];try{const R=crop,sx=W/R.w,sy=H/R.h;for(const L of layers){if(!L.vis||!L.people)continue;const kx=L.w/L.work.width,ky=L.h/L.work.height;for(const P of L.people){if(!P.face)continue;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of P.face){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+ z.push({x:((L.x+(x0+x1)/2*kx)-R.x)*sx,y:((L.y+(y0+y1)/2*ky)-R.y)*sy,r:Math.max((x1-x0)*kx*sx,(y1-y0)*ky*sy)*.75})}}}catch(e){}return z}
+function colorPop(d,W,H,zones){const n=W*H,Lm=new Float32Array(n);for(let i=0,p=0;p<n;i+=4,p++)Lm[p]=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];const rr=Math.max(2,Math.round(Math.max(W,H)/160)),Lb=bxBlur(bxBlur(Lm,W,H,rr),W,H,rr);
+ const curve=new Float32Array(256);for(let v=0;v<256;v++){const x=v/255,s=x+.09*Math.sin((x-.5)*Math.PI)*(1-Math.abs(x-.5)*.6);curve[v]=Math.max(0,Math.min(255,s*255))}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4;let r=d[i],g=d[i+1],b=d[i+2];let fz=1;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)fz=Math.min(fz,.5+.5*Math.max(0,(dd-.8)/.5))}
+  const cl=(Lm[p]-Lb[p])*.22*fz;r+=cl;g+=cl;b+=cl;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx>0?(mx-mn)/mx:0,skin=(r>g&&g>b&&r-b>15&&r-b<130&&sat<.6)?1:0,vib=.32*(1-sat)*(1-skin*.65)*(.6+.4*fz),avg=(r+g+b)/3;
+  r+=(r-avg)*vib;g+=(g-avg)*vib;b+=(b-avg)*vib;d[i]=curve[Math.max(0,Math.min(255,r|0))];d[i+1]=curve[Math.max(0,Math.min(255,g|0))];d[i+2]=curve[Math.max(0,Math.min(255,b|0))]}}
+async function aiFinish(src,W,H,prog){const zones=faceZones(W,H);let d,OW,OH;
+ if(Math.max(W,H)<=2400){d=await upscale2x(src,W,H,f=>prog(f*.85));OW=W*2;OH=H*2;zones.forEach(z=>{z.x*=2;z.y*=2;z.r*=2});sharpen(d,OW,OH,.3)}
+ else{// big photo: run the model at half size, take only its fine detail and add it onto the full-size image
+  const hw=Math.round(W/2),hh=Math.round(H/2),a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(src),W,H),0,0);const b=mkC(hw,hh),bg=b.getContext('2d',{willReadFrequently:true});bg.imageSmoothingQuality='high';bg.drawImage(a,0,0,hw,hh);
+  const up=await upscale2x(bg.getImageData(0,0,hw,hh).data,hw,hh,f=>prog(f*.8)),uw=hw*2,uh=hh*2,uc=mkC(uw,uh);uc.getContext('2d').putImageData(new ImageData(up,uw,uh),0,0);const fc=mkC(W,H),fg=fc.getContext('2d',{willReadFrequently:true});fg.drawImage(uc,0,0,W,H);const ai=fg.getImageData(0,0,W,H).data;
+  prog(.86);await new Promise(r=>setTimeout(r,0));const lpA=lowpass(ai,W,H,2),lpS=lowpass(src,W,H,2);d=new Uint8ClampedArray(src);OW=W;OH=H;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4;let k=.9;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)k=Math.min(k,.45+.45*Math.max(0,(dd-.8)/.5))}
+   for(let c=0;c<3;c++){const det=Math.max(-28,Math.min(28,(ai[i+c]-lpA[c][p])-(src[i+c]-lpS[c][p])));d[i+c]=src[i+c]+det*k}}
+  sharpen(d,OW,OH,.18)}
+ prog(.93);await new Promise(r=>setTimeout(r,0));colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
+if(0)$('#ai').addEventListener('click',()=>{
  if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);busy(true);$('#status').textContent='Loading AI model…';
  setTimeout(async()=>{
   try{const[W,H]=outSize(2400),src=compose(crop,W,H,true);

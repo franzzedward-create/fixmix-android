@@ -128,6 +128,38 @@ public class MainActivity extends Activity {
         private File pendingFile;
         private String fileName;
 
+        /** Next free name FM_Image_NN.ext, counting what is already in Pictures/FixMhe. */
+        @JavascriptInterface
+        public String nextName(String ext) {
+            int max = 0;
+            java.util.regex.Pattern pat = java.util.regex.Pattern.compile("^FM_Image_(\\d+)\\.[A-Za-z]+$");
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    String[] proj = {MediaStore.MediaColumns.DISPLAY_NAME};
+                    String selq = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+                    String[] args = {Environment.DIRECTORY_PICTURES + "/FixMhe%", "FM_Image_%"};
+                    android.database.Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, selq, args, null);
+                    if (c != null) {
+                        while (c.moveToNext()) {
+                            java.util.regex.Matcher m = pat.matcher(c.getString(0));
+                            if (m.matches()) max = Math.max(max, Integer.parseInt(m.group(1)));
+                        }
+                        c.close();
+                    }
+                } else {
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FixMhe");
+                    String[] names = dir.list();
+                    if (names != null) for (String n : names) {
+                        java.util.regex.Matcher m = pat.matcher(n);
+                        if (m.matches()) max = Math.max(max, Integer.parseInt(m.group(1)));
+                    }
+                }
+            } catch (Exception e) {
+                // fall through with what we found
+            }
+            return String.format(java.util.Locale.US, "FM_Image_%02d.%s", max + 1, ext);
+        }
+
         @JavascriptInterface
         public boolean begin(String name, String mime) {
             closeQuietly();
