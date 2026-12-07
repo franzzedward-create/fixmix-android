@@ -568,14 +568,20 @@ function btPrep(px,W,H,F0,k){if(!F0||F0.length<468)return null;const F=F0.map(([
  C.m={under:()=>mask(g=>{[REl,LEl].forEach(lo=>{const top=lo.map(pt),bot=top.map(([x,y])=>[x,y+eh]).reverse();path(g,[...top,...bot]);g.fill()});eyes.forEach(e=>cut(g,e,fw*.02))},fw*.03),
   teeth:()=>mask(g=>fill(g,LI),1),eyes:()=>mask(g=>eyes.forEach(e=>fill(g,e)),.8),
   lip:()=>mask(g=>{fill(g,LO);cut(g,LI)},Math.max(1.2,fw*.011)),
-  blush:()=>mask(g=>{ell(g,mid(205,50,187),fw*.11,fw*.08);ell(g,mid(425,280,411),fw*.11,fw*.08)},fw*.08),
+  blush:()=>powder(g=>{g.globalAlpha=.8;ell(g,mid(205,50,187),fw*.1,fw*.075);ell(g,mid(425,280,411),fw*.1,fw*.075)},fw*.08),
   shadow:()=>mask(g=>{[[REu,RBl],[LEu,LBl]].forEach(([lid,br])=>{const lc=mid(...lid),bc=mid(...br),vx=(bc[0]-lc[0])*.6,vy=(bc[1]-lc[1])*.6,top=lid.map(pt);path(g,[...top,...top.slice().reverse().map(([x,y])=>[x+vx,y+vy])]);g.fill()});eyes.forEach(e=>cut(g,e))},fw*.035),
   liner:()=>mask(g=>{[[REu,33,133],[LEu,263,362]].forEach(([lid,out,inn])=>{const ps=lid.map(pt);for(let n=1;n<ps.length;n++){const f=n/ps.length,outer=lid[0]===out;g.lineWidth=fw*(.004+.006*(outer?1-f:f));g.beginPath();g.moveTo(...ps[n-1]);g.lineTo(...ps[n]);g.stroke()}
    const po=pt(out),pi=pt(inn),dx=po[0]-pi[0],dy=po[1]-pi[1],L_=Math.hypot(dx,dy)||1;g.lineWidth=fw*.007;g.beginPath();g.moveTo(...po);g.lineTo(po[0]+dx/L_*fw*.024,po[1]+dy/L_*fw*.024-fw*.012);g.stroke()})},Math.max(1,fw*.004)),
-  mascara:()=>mask(g=>{const up=fw*.006;[REu,LEu].forEach(lid=>{g.lineWidth=fw*.013;path(g,lid.map(pt).map(([x,y])=>[x,y-up]),false);g.stroke()});g.globalAlpha=.4;[REl,LEl].forEach(lid=>{g.lineWidth=fw*.006;path(g,lid,false);g.stroke()});g.globalAlpha=1;eyes.forEach(e=>cut(g,e))},Math.max(1,fw*.004)),
+  mascara:()=>mask(g=>{const up=fw*.005;[REu,LEu].forEach(lid=>{g.lineWidth=fw*.011;path(g,lid.map(pt).map(([x,y])=>[x,y-up]),false);g.stroke()});g.globalAlpha=.4;[REl,LEl].forEach(lid=>{g.lineWidth=fw*.006;path(g,lid,false);g.stroke()});g.globalAlpha=1;eyes.forEach(e=>cut(g,e))},Math.max(1.2,fw*.007)),
   brow:()=>mask(g=>brows.forEach(b=>{fill(g,b);g.lineWidth=fw*.006;path(g,b);g.stroke()}),Math.max(1.2,fw*.013)),
-  hl:()=>mask(g=>{ell(g,mid(118,117,50),fw*.07,fw*.035);ell(g,mid(347,346,280),fw*.07,fw*.035);g.lineWidth=fw*.03;path(g,[6,197,195,5],false);g.stroke();ell(g,mid(0,164),fw*.025,fw*.012);ell(g,mid(175,152,199),fw*.04,fw*.025)},fw*.045),
-  contour:()=>mask(g=>{ell(g,mid(147,123,192),fw*.09,fw*.035);ell(g,mid(376,352,416),fw*.09,fw*.035);g.lineWidth=fw*.05;path(g,[132,58,172,136,150],false);g.stroke();path(g,[361,288,397,365,379],false);g.stroke();g.lineWidth=fw*.018;path(g,[193,245,188],false);g.stroke();path(g,[417,465,412],false);g.stroke()},fw*.055)};
+  hl:()=>powder(g=>{g.globalAlpha=.55;g.lineWidth=fw*.075;path(g,[116,117,118,101],false);g.stroke();path(g,[345,346,347,330],false);g.stroke();
+   g.globalAlpha=.35;g.lineWidth=fw*.035;path(g,[168,6,197,195],false);g.stroke();g.globalAlpha=.25;ell(g,mid(0,164),fw*.03,fw*.014);ell(g,mid(175,199),fw*.045,fw*.028);g.globalAlpha=.2;ell(g,mid(151,9),fw*.09,fw*.05)},fw*.075),
+  contour:()=>powder(g=>{const lp=(a,b,t)=>{const A=pt(a),B=pt(b);return[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]};g.globalAlpha=.5;g.lineWidth=fw*.085;
+   path(g,[pt(234),lp(234,61,.25),lp(234,61,.42)],false);g.stroke();path(g,[pt(454),lp(454,291,.25),lp(454,291,.42)],false);g.stroke();
+   g.globalAlpha=.32;g.lineWidth=fw*.07;path(g,[132,58,172,136],false);g.stroke();path(g,[361,288,397,365],false);g.stroke();
+   g.globalAlpha=.22;g.lineWidth=fw*.03;path(g,[193,122,196],false);g.stroke();path(g,[417,351,419],false);g.stroke()},fw*.09)};
+ // powder: soft layered shape, limited to skin, so it reads as dusted on rather than a stroke
+ function powder(draw,bl){const a=mask(draw,bl),b=mask(draw,bl*1.8),s=C.skin();for(let i=0;i<N;i++)a[i]=(a[i]*.55+b[i]*.45)*Math.min(1,s[i]*1.4);return a}
  C.mk=n=>get('m_'+n,C.m[n]);
  C.warm=()=>{C.skin();C.sm();C.po();C.to();C.lg();C.ey();for(const n in C.m)C.mk(n)};
  return C}
@@ -602,10 +608,10 @@ function btApply(C,P,px,W){const{X0,Y0,RW,RH,N,fw}=C,R=C.R.slice(),G=C.G.slice()
  if(o=mk('blush'))pig(C.mk('blush'),tint(hex3(MKC.blush[o[1]]||MKC.blush[0])),o[0]*.4);
  if(o=mk('shadow'))pig(C.mk('shadow'),hex3(MKC.shadow[o[1]]||MKC.shadow[0]).map(x=>Math.min(1,x*1.25)),o[0]*.55);
  if(o=mk('liner'))pig(C.mk('liner'),hex3(MKC.liner[o[1]]||MKC.liner[0]).map(x=>x+.08),o[0]*.92);
- if(o=mk('mascara')){const c=hex3(MKC.mascara[o[1]]||MKC.mascara[0]),mm=C.mk('mascara');for(let i=0;i<N;i++){const t=mm[i]*o[0];if(t<.002)continue;const d=t*(.25+.6*(1-Y[i]));R[i]+=(c[0]-R[i])*d;G[i]+=(c[1]-G[i])*d;B[i]+=(c[2]-B[i])*d}}
+ if(o=mk('mascara')){const c=hex3(MKC.mascara[o[1]]||MKC.mascara[0]),mm=C.mk('mascara');for(let i=0;i<N;i++){const t=mm[i]*o[0];if(t<.002)continue;const d=t*.9*Math.min(1,Math.max(0,(.62-Y[i])/.45));R[i]+=(c[0]-R[i])*d;G[i]+=(c[1]-G[i])*d;B[i]+=(c[2]-B[i])*d}}
  if(o=mk('brow'))pig(C.mk('brow'),hex3(MKC.brow[o[1]]||MKC.brow[0]).map(x=>Math.min(1,x*1.6)),o[0]*.45);
- if(o=mk('hl'))scr(C.mk('hl'),hex3(MKC.hl[o[1]]||MKC.hl[0]),o[0]*.35);
- if(o=mk('contour'))pig(C.mk('contour'),hex3(MKC.contour[o[1]]||MKC.contour[0]).map(x=>Math.min(1,x*1.5)),o[0]*.4);
+ if(o=mk('hl')){const c=hex3(MKC.hl[o[1]]||MKC.hl[0]),mm=C.mk('hl');for(let i=0;i<N;i++){const t=mm[i]*o[0]*.45*(.35+.65*Math.min(1,Y[i]/.7));if(t<.002)continue;R[i]+=(Math.min(1,R[i]*1.18+.04)*c[0]-R[i])*t;G[i]+=(Math.min(1,G[i]*1.18+.04)*c[1]-G[i])*t;B[i]+=(Math.min(1,B[i]*1.18+.04)*c[2]-B[i])*t}}
+ if(o=mk('contour'))pig(C.mk('contour'),tint(hex3(MKC.contour[o[1]]||MKC.contour[0])).map(x=>x*.82),o[0]*.45);
  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const i=y*RW+x,j=((y+Y0)*W+x+X0)*4;px[j]=R[i]*255;px[j+1]=G[i]*255;px[j+2]=B[i]*255}return px}
 function applyBeauty(px,W,H,q,k,cache){let C=cache&&cache.get(q.pid);if(!C){C=btPrep(px,W,H,q.F,k);if(cache&&C)cache.set(q.pid,C)}return C?btApply(C,q.p,px,W):px}
 function applyWarps(px,W,H,warps,k,L,bc){const o=[0,0,0,0];
