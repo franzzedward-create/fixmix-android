@@ -260,6 +260,7 @@ header #exp{margin-left:auto}
 #status{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;padding:0!important;margin:-1px!important;border:0!important}.hsp{flex:1 1 auto}
 .eyeb{flex:none;width:28px;height:28px;padding:0;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);display:inline-grid;place-items:center;cursor:pointer;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.eyeb svg{width:15px;height:15px}.eyeb.on,.eyeb:active{background:var(--acc);border-color:var(--acc);color:#fff}.eyeb:disabled{opacity:.35;cursor:default}.mkrow .row label{display:flex;align-items:center;gap:6px}.h2eye{display:flex;align-items:center;gap:8px}.h2eye .eyeb{margin-left:auto}
 #origB{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.eyeov{position:absolute;z-index:6;pointer-events:none}
 .cmpline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.cmpknob{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#fff;color:#1b1d22;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}.cmpknob svg{width:22px;height:22px}
 .cmplab{position:absolute;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700}.cmplab.l{left:10px}.cmplab.r{right:10px}
 .cmpdone{position:absolute;right:14px;bottom:14px;z-index:9}.cmpdone[hidden]{display:none}
@@ -294,6 +295,7 @@ header #exp{margin-left:auto}
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
     <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
+    <canvas class="eyeov" id="eyeov" hidden></canvas>
     <div class="cmpov" id="cmpov" hidden><canvas id="cmpc"></canvas><div class="cmpline" id="cmpline"><span class="cmpknob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div><span class="cmplab l">Before</span><span class="cmplab r">After</span></div>
     <button class="btn pri cmpdone" id="cmpDone" hidden>Done</button>
     <div class="xprog" id="xprog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Export progress"><div class="xrow"><span id="xprogT">Exporting</span><span id="xprogP">0%</span></div><div class="xbar"><i id="xprogBar"></i></div></div>
@@ -1633,13 +1635,27 @@ function renderBeauty(){const on=!!bperson,o=on?btOp(false):null,p=o?o.p:{};
  $('#bmkup').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}<button class="eyeb" data-eye="${k}" aria-label="Hold to see without ${lab}" title="Hold to compare" ${on&&v>0?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
   <div class="row huerow"><label for="hu-${k}">Color</label><input type="range" class="hue" id="hu-${k}" data-hk="${k}" min="0" max="1000" value="${Math.round((typeof a[2]==='number'?a[2]:(a[1]||0)/Math.max(1,MKC[k].length-1))*1000)}" style="--rg:${rampCss(k)}" aria-label="${lab} color" ${on?'':'disabled'}><span class="hueo" style="background:rgb(${mkCol(k,typeof a[2]==='number'?a:[0,0,(a[1]||0)/Math.max(1,MKC[k].length-1)]).map(x=>Math.round(x*255)).join(',')})"></span></div></div>`}).join('')}
 const btLive=o=>{o.amt=btAny(o)?1:0;bodyLive(bperson.L)};
-// hold an eye: preview without that makeup item (or without all makeup), release to go back
-let eyeHold=null;
-$('#pane-body').addEventListener('pointerdown',e=>{const b=e.target.closest('.eyeb');if(!b||b.disabled||!bperson)return;e.preventDefault();e.stopPropagation();const o=btOp(false);if(!o)return;
- const ks=b.dataset.eye==='*'?MKUP.map(m=>m[0]):[b.dataset.eye],saved={};let any=false;ks.forEach(k=>{saved[k]=o.p[k];if(Array.isArray(o.p[k])&&o.p[k][0]>0){o.p[k]=[0,...o.p[k].slice(1)];any=true}});
- if(!any)return;eyeHold={o,saved,b};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}btLive(o)},true);
-const eyeUp=()=>{if(!eyeHold)return;const{o,saved,b}=eyeHold;eyeHold=null;Object.keys(saved).forEach(k=>o.p[k]=saved[k]);b.classList.remove('on');o.amt=btAny(o)?1:0;if(!bperson)return;const L=bperson.L;buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);syncBodyUI()};
+// hold an eye: show the photo with only that makeup item taken away (or all makeup), exactly as it looks now otherwise.
+// The "without" picture is built once and kept, so holding is instant; it is drawn on a layer over the canvas.
+let eyeHold=null,eyeCache={comp:null,pj:'',m:new Map()},eyeT=0;
+function eyeKeys(e){return e==='*'?MKUP.map(m=>m[0]):[e]}
+function eyeBuild(o,ks){const L=bperson.L,pj=JSON.stringify(o.p),key=ks.join();if(eyeCache.comp!==comp||eyeCache.pj!==pj||eyeCache.L!==L)eyeCache={comp,pj,L,m:new Map()};if(eyeCache.m.has(key))return eyeCache.m.get(key);
+ const saved={};let any=false;ks.forEach(k=>{saved[k]=o.p[k];if(Array.isArray(o.p[k])&&o.p[k][0]>0){o.p[k]=[0,...o.p[k].slice(1)];any=true}});if(!any||!comp)return null;
+ const amt=o.amt;o.amt=btAny(o)?1:0;let wo;try{buildWW(L);updCache(L);touchL(L);wo=compose(crop,comp.width,comp.height,false)}finally{ks.forEach(k=>o.p[k]=saved[k]);o.amt=amt;buildWW(L);updCache(L);touchL(L)}
+ const W=comp.width,H=comp.height,base=ocx.getImageData(0,0,W,H).data,cd=comp.data,od=new ImageData(W,H),q=od.data,wd=wo.data;
+ for(let i=0;i<q.length;i+=4){q[i]=base[i]+wd[i]-cd[i];q[i+1]=base[i+1]+wd[i+1]-cd[i+1];q[i+2]=base[i+2]+wd[i+2]-cd[i+2];q[i+3]=255}
+ const c=mkC(W,H);c.getContext('2d').putImageData(od,0,0);eyeCache.m.set(key,c);return c}
+function eyeShow(c){const ov=$('#eyeov');if(!c){ov.hidden=true;return}const sr=stage.getBoundingClientRect(),b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height),dw=cv.width*k,dh=cv.height*k;
+ Object.assign(ov.style,{left:b.left-sr.left+(b.width-dw)/2+'px',top:b.top-sr.top+(b.height-dh)/2+'px',width:dw+'px',height:dh+'px'});if(ov.width!==c.width||ov.height!==c.height){ov.width=c.width;ov.height=c.height}ov.getContext('2d').drawImage(c,0,0);ov.hidden=false}
+$('#pane-body').addEventListener('pointerdown',e=>{const b=e.target.closest('.eyeb');if(!b||b.disabled||!bperson||!pv)return;e.preventDefault();e.stopPropagation();const o=btOp(false);if(!o)return;
+ if(compDirty||raf)render();eyeHold={b};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}
+ const c=eyeBuild(o,eyeKeys(b.dataset.eye));if(eyeHold&&eyeHold.b===b)eyeShow(c)},true);
+const eyeUp=()=>{if(!eyeHold)return;eyeHold.b.classList.remove('on');eyeHold=null;eyeShow(null)};
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,eyeUp,true));
+// after a makeup change settles, build the "without" picture for that item ahead of time
+function eyePrewarm(k){clearTimeout(eyeT);const step=list=>{eyeT=setTimeout(()=>{if(!bperson||eyeHold||!pv||!list.length)return;const o=btOp(false);if(!o)return;if(compDirty||raf)render();const e=list.shift();
+  if(e==='*'||(Array.isArray(o.p[e])&&o.p[e][0]>0)){try{eyeBuild(o,eyeKeys(e))}catch(_){}}step(list)},list.length?350:0)};
+ const o=bperson&&btOp(false);if(!o)return;const act=MKUP.map(m=>m[0]).filter(x=>Array.isArray(o.p[x])&&o.p[x][0]>0);step([k,...act.filter(x=>x!==k),...(act.length>1?['*']:[])])}
 $('#pane-body').addEventListener('contextmenu',e=>{if(e.target.closest('.eyeb'))e.preventDefault()});
 $('#pane-body').addEventListener('click',e=>{if(e.target.closest('.eyeb')){e.preventDefault();e.stopPropagation()}},true);
 ['#bret','#bmkup'].forEach(q=>{$(q).addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k)return;el.nextElementSibling.textContent=el.value;const o=await btReady();if(!o)return;const k=el.dataset.k,v=+el.value/100;
@@ -1647,7 +1663,7 @@ $('#pane-body').addEventListener('click',e=>{if(e.target.closest('.eyeb')){e.pre
  $(q).addEventListener('change',e=>{if(e.target.dataset.k)bFinish()})});
 $('#bmkup').addEventListener('input',async e=>{const el=e.target;if(!el.dataset.hk)return;const k=el.dataset.hk,t=+el.value/1000;el.nextElementSibling.style.background='rgb('+rampAt(MKR[k],t).map(x=>Math.round(x*255)).join(',')+')';const o=await btReady();if(!o)return;
  const a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=[a[0]>0?a[0]:.5,a[1]||0,t];if(!(a[0]>0)){const r=$('#bt-'+k);if(r){r.value=50;r.nextElementSibling.textContent=50}}o.look=null;btLive(o)});
-$('#bmkup').addEventListener('change',e=>{if(e.target.dataset.hk)bFinish()});
+$('#bmkup').addEventListener('change',e=>{if(e.target.dataset.hk){bFinish();eyePrewarm(e.target.dataset.hk)}else if(e.target.dataset.mk)setTimeout(()=>eyePrewarm(e.target.dataset.k),0)});
 $('#blooks').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;const n=b.dataset.look;const o=await btReady();if(!o)return;
  if(n==='Off'){o.p={};o.look=null}else{const l=LOOKS2.find(x=>x[0]===n);o.p=JSON.parse(JSON.stringify(l[1]));o.look=n}btLive(o);bFinish();$('#status').textContent=n==='Off'?'Looks off':n+' look applied'});
 function syncBodyUI(){try{renderBeauty()}catch(e){console.warn(e)}document.querySelectorAll('#bparts .chip').forEach(c=>{const ok=!!bperson&&partWarps(bperson.P,c.dataset.p).length>0;c.disabled=!ok;c.classList.toggle('on',ok&&c.dataset.p===bpart)});
