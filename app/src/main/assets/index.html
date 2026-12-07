@@ -356,6 +356,8 @@ header #exp{margin-left:auto}
       <div class="row"><label for="psize">Size</label><input type="range" id="psize" min="0" max="1000" value="400"><output id="psizeO">40</output></div>
       <div class="crow"><button class="btn pri" id="pPolish" disabled>Polish</button><button class="btn" id="pClear" disabled>Clear</button></div>
     </div>
+    <h2>Corners</h2>
+    <div class="row"><label for="cRad">Round corners</label><input type="range" id="cRad" min="0" max="100" value="0"><output id="cRadO">0</output></div>
     <h2>Layers</h2>
     <div id="layers" class="lyrs" role="listbox" aria-label="Layers, top to bottom"></div>
     <label class="btn" for="addf" style="width:100%;margin-top:8px;justify-content:center">Add images</label><input id="addf" type="file" accept="image/*" multiple hidden>
@@ -737,6 +739,13 @@ function compose(R,ow,oh,full,op={}){const c=mkC(ow,oh),g=c.getContext('2d',{wil
 let pat=null;
 // portrait background blur: project-wide, subject found by the outline model on the current picture
 let rawC=null,rawT=0;
+// rounded canvas corners: crad 0..1 of half the shorter side; clips the view, the overlays and the saved picture
+let crad=0;
+const cornerPx=(W,H)=>crad>0?crad*Math.min(W,H)/2:0;
+function rrPath(g,W,H,r){g.beginPath();if(g.roundRect)g.roundRect(0,0,W,H,r);else{g.moveTo(r,0);g.arcTo(W,0,W,H,r);g.arcTo(W,H,0,H,r);g.arcTo(0,H,0,0,r);g.arcTo(0,0,W,0,r);g.closePath()}}
+function clipCorners(g,W,H){const r=cornerPx(W,H);if(!r)return;g.save();g.globalCompositeOperation='destination-in';rrPath(g,W,H,r);g.fillStyle='#000';g.fill();g.restore()}
+function roundPixels(d,W,H){const r=cornerPx(W,H);if(!r)return;const c=mkC(W,H),g=c.getContext('2d',{willReadFrequently:true});g.putImageData(new ImageData(d,W,H),0,0);clipCorners(g,W,H);d.set(g.getImageData(0,0,W,H).data)}
+function ovRadius(){const b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height)||1,r=cornerPx(cv.width,cv.height)*k+'px';['#eyeov','#cmpov'].forEach(q=>{const e=$(q);if(e)e.style.borderRadius=r;});const c=$('#cmpc');if(c)c.style.borderRadius=r}
 const wsnap=L=>L.warps.map(q=>q.bt?{...q,p:JSON.parse(JSON.stringify(q.p))}:q);
 let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null,pDrag=false,pDragT=0,pLo=null;
 function pDragging(){pDrag=true;clearTimeout(pDragT);pDragT=setTimeout(()=>{pDrag=false;if(!raf)raf=requestAnimationFrame(render)},220)}
@@ -765,6 +774,7 @@ function render(){raf=0;if(!pv)return;
  else{ocx.putImageData(S,0,0);hist(S.data)}
  if(!pat){const c=mkC(16,16),g=c.getContext('2d');g.fillStyle='#cfcfcf';g.fillRect(0,0,16,16);g.fillStyle='#fff';g.fillRect(0,0,8,8);g.fillRect(8,8,8,8);pat=cx.createPattern(c,'repeat')}
  cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(oc,0,0);
+ if(!cropMode)clipCorners(cx,W,H);ovRadius();
  if(cropMode)placeCrop();placeT();if(!$('#pane-body').hidden)placeMarkers();if(patchOn)patchAfterRender();if(bperson&&bperson.L){try{bperson.L._wsnap=wsnap(bperson.L)}catch(e){}}
  if(!showOrig&&!cropMode&&(!rawC||rawC.src!==comp)){clearTimeout(rawT);const c0=comp,R0={...R};rawT=setTimeout(()=>{if(comp===c0&&!showOrig&&(!rawC||rawC.src!==comp))rawC={src:comp,img:compose(R0,c0.width,c0.height,false,{raw:true})}},700)}}
 const queue=(g=true)=>{if(g){const L=layers[sel];if(L)touchL(L);compDirty=true;fast=null;fastT=null}if(!raf)raf=requestAnimationFrame(render)};
@@ -1011,7 +1021,7 @@ addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k
 // history (undo / redo)
 let hst=[],hix=-1;
 function snapMask(L){L.snap=L.mask.getContext('2d').getImageData(0,0,L.mask.width,L.mask.height)}
-const snapshot=()=>({fw:FW,fh:FH,pvw:pv.width,pvh:pv.height,pb:pblur,ps:pstudio,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
+const snapshot=()=>({crad,fw:FW,fh:FH,pvw:pv.width,pvh:pv.height,pb:pblur,ps:pstudio,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
  layers:layers.map(L=>({L,im:L.img,tx:L.text?JSON.stringify(L.text):null,col:JSON.stringify(L.col),pk:L.patches,wj:JSON.stringify(L.warps),cr:{...L.cr},x:L.x,y:L.y,w:L.w,h:L.h,op:L.op,vis:L.vis,m:L.snap,wk:[L.work.width,L.work.height]}))});
 const updH=()=>{$('#undoB').disabled=hix<=0;$('#redoB').disabled=hix>=hst.length-1};
 function commit(){if(!pv)return;if(cmpBefore)hideCompare();hst=hst.slice(0,hix+1);hst.push(snapshot());if(hst.length>40)hst.shift();hix=hst.length-1;updH()}
@@ -1020,6 +1030,7 @@ function restore(h){
  if(h.pb!==undefined&&h.pb!==pblur){pblur=h.pb;try{$('#pBlur').value=Math.round(pblur*100);$('#pBlurO').textContent=Math.round(pblur*100)}catch(e){}pbCache=null}
 
  if(h.fw&&(h.fw!==FW||h.pvw!==pv.width)){FW=h.fw;FH=h.fh;pv={width:h.pvw,height:h.pvh};view={s:1,x:0,y:0};applyView()}
+ if(h.crad!==undefined&&h.crad!==crad){crad=h.crad;$('#cRad').value=Math.round(crad*100);$('#cRadO').textContent=Math.round(crad*100)}
  crop={...h.crop};ratio=h.ratio;cropMode=false;lc=null;syncCrop();
  layers=h.layers.map(e=>{const L=e.L;if(e.im&&L.img!==e.im){L.img=e.im;if(e.wk)resizeWork(L,e.wk[0],e.wk[1]);redrawWork(L);L.people=null}if(e.tx&&JSON.stringify(L.text)!==e.tx){L.text=JSON.parse(e.tx);buildText(L);L.snap=e.m}if(JSON.stringify(L.col)!==e.col){L.col=JSON.parse(e.col);touchL(L)}if(L.patches!==e.pk||JSON.stringify(L.warps)!==e.wj){L.patches=e.pk;L.warps=JSON.parse(e.wj);buildWW(L);updCache(L)}Object.assign(L,{cr:{...e.cr},x:e.x,y:e.y,w:e.w,h:e.h,op:e.op,vis:e.vis});
   if(L.snap!==e.m&&e.m.width===L.mask.width&&e.m.height===L.mask.height){L.mask.getContext('2d').putImageData(e.m,0,0);L.snap=e.m;updCache(L)}return L});
@@ -1701,9 +1712,9 @@ function btFrameDraw(F,px){const L=F.L,w=L.work.width,h=L.work.height,g=F.c.getC
 function bodyFrame(){braf=0;const F=bfast;if(!F)return;
  if(F.mode==='bt'&&F.bt){const L=F.L,w=L.work.width,h=L.work.height,T=F.bt;if(!T.A0)T.A0=btFrameDraw(F,applyWarps(F.G.slice(),w,h,F.w0,1,L,F.btc));
   const A1=btFrameDraw(F,applyWarps(F.G.slice(),w,h,L.warps,1,L,F.btc)),s0=T.S0.data,a0=T.A0,o=new ImageData(T.bw,T.bh),q=o.data;
-  for(let i=0;i<q.length;i+=4){q[i]=s0[i]+A1[i]-a0[i];q[i+1]=s0[i+1]+A1[i+1]-a0[i+1];q[i+2]=s0[i+2]+A1[i+2]-a0[i+2];q[i+3]=255}cx.putImageData(o,T.bx0,T.by0);return}const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,F.mode==='geo'?L.warps.filter(q=>!q.bt):L.warps,1,L,F.btc),g=F.c.getContext('2d');
+  for(let i=0;i<q.length;i+=4){q[i]=s0[i]+A1[i]-a0[i];q[i+1]=s0[i+1]+A1[i+1]-a0[i+1];q[i+2]=s0[i+2]+A1[i+2]-a0[i+2];q[i+3]=255}cx.putImageData(o,T.bx0,T.by0);clipCorners(cx,cv.width,cv.height);return}const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,F.mode==='geo'?L.warps.filter(q=>!q.bt):L.warps,1,L,F.btc),g=F.c.getContext('2d');
  g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
- const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1}
+ const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1;clipCorners(cx,W,H)}
 function bodyLive(L,mode){mode=mode||'all';if(!bfast||bfast.L!==L||(bfast.mode!==mode&&!(mode==='bt'&&bfast.mode==='all'&&bfast.btTried)))prepBody(L,mode);if(mode==='bt'&&bfast)bfast.btTried=1;if(!braf)braf=requestAnimationFrame(bodyFrame)}
 $('#bReset').addEventListener('click',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.pid!==bperson.P.id);buildWW(L);updCache(L);bfast=null;recomp();syncBodyUI();commit()});
 function beforeOn(on){if(!bperson)return;bnone=on;$('#bBefore').classList.toggle('on',on);if(on)bodyLive(bperson.L);else{bfast=null;compDirty=true;queue(false)}}
@@ -1868,6 +1879,7 @@ function placeCompare(){const ov=$('#cmpov');if(ov.hidden||!cmpBefore)return;con
 function showCompare(before,after){cmpBefore=before;cmpAfter=after;cmpSplit=.5;$('#cmpov').hidden=false;$('#cmpDone').hidden=false;placeCompare()}
 function hideCompare(){$('#cmpov').hidden=true;$('#cmpDone').hidden=true;cmpBefore=null;cmpAfter=null}
 $('#cmpDone').addEventListener('click',hideCompare);
+$('#cRad').addEventListener('input',e=>{crad=+e.target.value/100;$('#cRadO').textContent=e.target.value;if(!raf)raf=requestAnimationFrame(render)});$('#cRad').addEventListener('change',()=>commit());
 $('#mfixB').addEventListener('click',()=>{const b=$('#mfixB'),o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);$('#mfix').hidden=!o;if(o)setTimeout(()=>$('#mfix').scrollIntoView({behavior:'smooth',block:'start'}),50)});
 $('#hrGo').addEventListener('click',runHiRes);$('#hrRe').addEventListener('click',()=>{if(!hrRun)hrAnalyze(true)});['hrFace','hrSharp'].forEach(k=>$('#'+k).addEventListener('input',()=>$('#'+k+'O').textContent=$('#'+k).value));
 (function(){const ov=$('#cmpov');let dr=false;const mv=e=>{const b=ov.getBoundingClientRect();cmpSplit=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));placeCompare()};
@@ -1880,7 +1892,7 @@ $('#exp').addEventListener('click',()=>{if(!pv)return;if(pan)endPan();if(tMode)e
 $('#expCancel').addEventListener('click',()=>expDlg(false));$('#expdlg').addEventListener('click',e=>{if(e.target.id==='expdlg')expDlg(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#expdlg').style.display==='grid')expDlg(false)});
 function saveNow(){return new Promise(done=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';xprog(.1,'Saving');
- setTimeout(async()=>{let ok=false;try{const[W,H]=outSize(8000),src=compose(crop,W,H,true);xprog(.5);await applyPortrait(src.data,W,H);xprog(.85,'Saving');await deliver(src,W,H,'');xprog(1);ok=true}catch(err){$('#status').textContent='Save failed, image may be too large for this device.'}setTimeout(()=>xprog(null),250);busy(false);done(ok)},40)})}
+ setTimeout(async()=>{let ok=false;try{const[W,H]=outSize(8000),src=compose(crop,W,H,true);xprog(.5);await applyPortrait(src.data,W,H);roundPixels(src.data,W,H);xprog(.85,'Saving');await deliver(src,W,H,'');xprog(1);ok=true}catch(err){$('#status').textContent='Save failed, image may be too large for this device.'}setTimeout(()=>xprog(null),250);busy(false);done(ok)},40)})}
 $('#expStd').addEventListener('click',()=>saveNow());
 $('#expAI').addEventListener('click',()=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';xprog(.02,'Preparing');
  setTimeout(async()=>{
