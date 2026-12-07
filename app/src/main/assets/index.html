@@ -550,8 +550,21 @@ function btPrep(px,W,H,F0,k){if(!F0||F0.length<468)return null;const F=F0.map(([
  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const i=y*RW+x,j=((y+Y0)*W+x+X0)*4;R[i]=px[j]/255;G[i]=px[j+1]/255;B[i]=px[j+2]/255;Y[i]=.299*R[i]+.587*G[i]+.114*B[i]}
  const ext=F.length>=468+TOPI.length,oval=ext?FOX:FO,pt=i=>[F[i][0]-X0,F[i][1]-Y0],mid=(...a)=>{const p=a.map(pt);return[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]};
  const canv=mkC(RW,RH),cg=canv.getContext('2d',{willReadFrequently:true});
- const mask=(draw,bl)=>{cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='source-over';cg.globalAlpha=1;cg.filter='none';cg.clearRect(0,0,RW,RH);cg.filter=bl>.4?`blur(${bl.toFixed(1)}px)`:'none';cg.fillStyle='#fff';cg.strokeStyle='#fff';cg.lineJoin=cg.lineCap='round';draw(cg);cg.filter='none';
-  const d=cg.getImageData(0,0,RW,RH).data,o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=d[i*4+3]/255;return o};
+ // masks are drawn sharp, then blurred here (3 box passes, close to a gaussian) so edges are soft on every browser, including iPad/iPhone
+ const mask=(draw,bl)=>{cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='source-over';cg.globalAlpha=1;cg.clearRect(0,0,RW,RH);cg.fillStyle='#fff';cg.strokeStyle='#fff';cg.lineJoin=cg.lineCap='round';draw(cg);cg.globalAlpha=1;
+  const d=cg.getImageData(0,0,RW,RH).data;let o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=d[i*4+3]/255;if(bl>.4){const r=Math.max(1,Math.round(bl*.95));o=bxBlur(bxBlur(bxBlur(o,RW,RH,r),RW,RH,r),RW,RH,r)}return o};
+ // professional brow: smooth centerline from the brow points, full soft head, defined arch, tapered tail, plus fine hair strokes
+ const browGeo=(u,l)=>{const U=u.slice().reverse().map(pt),Lw=l.slice().reverse().map(pt),n0=U.length;let C0=U.map((p,i)=>[(p[0]+Lw[i][0])/2,(p[1]+Lw[i][1])/2]),T0=U.map((p,i)=>Math.hypot(p[0]-Lw[i][0],p[1]-Lw[i][1]));
+  const M=28,cs=[],ts=[];for(let k=0;k<M;k++){const f=k/(M-1)*(n0-1),i=Math.min(n0-2,Math.floor(f)),t=f-i;cs.push([C0[i][0]+(C0[i+1][0]-C0[i][0])*t,C0[i][1]+(C0[i+1][1]-C0[i][1])*t]);ts.push(T0[i]+(T0[i+1]-T0[i])*t)}
+  for(let pass=0;pass<3;pass++)for(let k=1;k<M-1;k++){cs[k]=[(cs[k-1][0]+2*cs[k][0]+cs[k+1][0])/4,(cs[k-1][1]+2*cs[k][1]+cs[k+1][1])/4]}
+  const Tm=ts.reduce((a,b)=>a+b,0)/M,out=[];for(let k=0;k<M;k++){const s=k/(M-1),a=cs[Math.max(0,k-1)],b=cs[Math.min(M-1,k+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+   let nx=-ty,ny=tx;const up=U[Math.min(n0-1,Math.round(s*(n0-1)))];if((up[0]-cs[k][0])*nx+(up[1]-cs[k][1])*ny<0){nx=-nx;ny=-ny}
+   const prof=s<.12?.82+s*1.2:s<.6?.97:.97-(s-.6)/.4*.84,w=Math.max(1,(ts[k]*.6+Tm*.4)*prof);out.push({s,x:cs[k][0],y:cs[k][1],tx,ty,nx,ny,w})}return out};
+ const browMask=()=>{let sd=1234;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x80000000},geos=[browGeo(RBu,RBl),browGeo(LBu,LBl)];
+  const shape=mask(g=>geos.forEach(G=>{for(let k=0;k<G.length-1;k++){const a=G[k],b=G[k+1];g.globalAlpha=Math.min(1,.32+a.s*3);g.beginPath();g.moveTo(a.x+a.nx*a.w/2,a.y+a.ny*a.w/2);g.lineTo(b.x+b.nx*b.w/2,b.y+b.ny*b.w/2);g.lineTo(b.x-b.nx*b.w/2,b.y-b.ny*b.w/2);g.lineTo(a.x-a.nx*a.w/2,a.y-a.ny*a.w/2);g.closePath();g.fill()}}),Math.max(.8,fw*.0035));
+  const hair=mask(g=>{g.lineWidth=Math.max(.6,fw*.0022);g.globalAlpha=.75;geos.forEach(G=>{for(let n=0;n<110;n++){const f=rnd()*(G.length-1),k=Math.floor(f),a=G[k],o=(rnd()-.5)*a.w*.85,px0=a.x+a.nx*o,py0=a.y+a.ny*o,head=a.s<.22;
+   let dx=head?a.nx*.85+a.tx*.45:a.tx+a.nx*.22,dy=head?a.ny*.85+a.ty*.45:a.ty+a.ny*.22;const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;const len=a.w*(.45+rnd()*.5);g.beginPath();g.moveTo(px0-dx*len*.5,py0-dy*len*.5);g.lineTo(px0+dx*len*.5,py0+dy*len*.5);g.stroke()}})},Math.max(.4,fw*.0012));
+  for(let i=0;i<N;i++)shape[i]=Math.min(1,shape[i]*(.45+.8*hair[i]));return shape};
  const path=(g,idx,close=true)=>{g.beginPath();idx.forEach((i,n)=>{const[x,y]=Array.isArray(i)?i:pt(i);n?g.lineTo(x,y):g.moveTo(x,y)});if(close)g.closePath()};
  const fill=(g,idx)=>{path(g,idx);g.fill()},cut=(g,idx,lw=0)=>{g.globalCompositeOperation='destination-out';path(g,idx);g.fill();if(lw){g.lineWidth=lw;g.stroke()}g.globalCompositeOperation='source-over'};
  const ell=(g,c,rx,ry)=>{g.beginPath();g.ellipse(c[0],c[1],rx,ry,0,0,Math.PI*2);g.fill()};
@@ -569,11 +582,11 @@ function btPrep(px,W,H,F0,k){if(!F0||F0.length<468)return null;const F=F0.map(([
   teeth:()=>mask(g=>fill(g,LI),1),eyes:()=>mask(g=>eyes.forEach(e=>fill(g,e)),.8),
   lip:()=>mask(g=>{fill(g,LO);cut(g,LI)},Math.max(1.2,fw*.011)),
   blush:()=>powder(g=>{g.globalAlpha=.8;ell(g,mid(205,50,187),fw*.1,fw*.075);ell(g,mid(425,280,411),fw*.1,fw*.075)},fw*.08),
-  shadow:()=>mask(g=>{[[REu,RBl],[LEu,LBl]].forEach(([lid,br])=>{const lc=mid(...lid),bc=mid(...br),vx=(bc[0]-lc[0])*.6,vy=(bc[1]-lc[1])*.6,top=lid.map(pt);path(g,[...top,...top.slice().reverse().map(([x,y])=>[x+vx,y+vy])]);g.fill()});eyes.forEach(e=>cut(g,e))},fw*.035),
+  shadow:()=>mask(g=>{[[REu,RBl],[LEu,LBl]].forEach(([lid,br])=>{const lc=mid(...lid),bc=mid(...br),top=lid.map(pt);[[.62,.4],[.4,.35],[.22,.4]].forEach(([f,al])=>{const vx=(bc[0]-lc[0])*f,vy=(bc[1]-lc[1])*f;g.globalAlpha=al;path(g,[...top,...top.slice().reverse().map(([x,y])=>[x+vx,y+vy])]);g.fill()})});g.globalAlpha=1;eyes.forEach(e=>cut(g,e))},fw*.03),
   liner:()=>mask(g=>{[[REu,33,133],[LEu,263,362]].forEach(([lid,out,inn])=>{const ps=lid.map(pt);for(let n=1;n<ps.length;n++){const f=n/ps.length,outer=lid[0]===out;g.lineWidth=fw*(.004+.006*(outer?1-f:f));g.beginPath();g.moveTo(...ps[n-1]);g.lineTo(...ps[n]);g.stroke()}
    const po=pt(out),pi=pt(inn),dx=po[0]-pi[0],dy=po[1]-pi[1],L_=Math.hypot(dx,dy)||1;g.lineWidth=fw*.007;g.beginPath();g.moveTo(...po);g.lineTo(po[0]+dx/L_*fw*.024,po[1]+dy/L_*fw*.024-fw*.012);g.stroke()})},Math.max(1,fw*.004)),
   mascara:()=>mask(g=>{const up=fw*.005;[REu,LEu].forEach(lid=>{g.lineWidth=fw*.011;path(g,lid.map(pt).map(([x,y])=>[x,y-up]),false);g.stroke()});g.globalAlpha=.4;[REl,LEl].forEach(lid=>{g.lineWidth=fw*.006;path(g,lid,false);g.stroke()});g.globalAlpha=1;eyes.forEach(e=>cut(g,e))},Math.max(1.2,fw*.007)),
-  brow:()=>mask(g=>brows.forEach(b=>{fill(g,b);g.lineWidth=fw*.006;path(g,b);g.stroke()}),Math.max(1.2,fw*.013)),
+  brow:browMask,
   hl:()=>powder(g=>{g.globalAlpha=.55;g.lineWidth=fw*.075;path(g,[116,117,118,101],false);g.stroke();path(g,[345,346,347,330],false);g.stroke();
    g.globalAlpha=.35;g.lineWidth=fw*.035;path(g,[168,6,197,195],false);g.stroke();g.globalAlpha=.25;ell(g,mid(0,164),fw*.03,fw*.014);ell(g,mid(175,199),fw*.045,fw*.028);g.globalAlpha=.2;ell(g,mid(151,9),fw*.09,fw*.05)},fw*.075),
   contour:()=>powder(g=>{const lp=(a,b,t)=>{const A=pt(a),B=pt(b);return[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]};g.globalAlpha=.5;g.lineWidth=fw*.085;
@@ -609,7 +622,7 @@ function btApply(C,P,px,W){const{X0,Y0,RW,RH,N,fw}=C,R=C.R.slice(),G=C.G.slice()
  if(o=mk('shadow'))pig(C.mk('shadow'),hex3(MKC.shadow[o[1]]||MKC.shadow[0]).map(x=>Math.min(1,x*1.25)),o[0]*.55);
  if(o=mk('liner'))pig(C.mk('liner'),hex3(MKC.liner[o[1]]||MKC.liner[0]).map(x=>x+.08),o[0]*.92);
  if(o=mk('mascara')){const c=hex3(MKC.mascara[o[1]]||MKC.mascara[0]),mm=C.mk('mascara');for(let i=0;i<N;i++){const t=mm[i]*o[0];if(t<.002)continue;const d=t*.9*Math.min(1,Math.max(0,(.62-Y[i])/.45));R[i]+=(c[0]-R[i])*d;G[i]+=(c[1]-G[i])*d;B[i]+=(c[2]-B[i])*d}}
- if(o=mk('brow'))pig(C.mk('brow'),hex3(MKC.brow[o[1]]||MKC.brow[0]).map(x=>Math.min(1,x*1.6)),o[0]*.45);
+ if(o=mk('brow'))pig(C.mk('brow'),hex3(MKC.brow[o[1]]||MKC.brow[0]).map(x=>Math.min(1,x*1.3)),o[0]*.7);
  if(o=mk('hl')){const c=hex3(MKC.hl[o[1]]||MKC.hl[0]),mm=C.mk('hl');for(let i=0;i<N;i++){const t=mm[i]*o[0]*.45*(.35+.65*Math.min(1,Y[i]/.7));if(t<.002)continue;R[i]+=(Math.min(1,R[i]*1.18+.04)*c[0]-R[i])*t;G[i]+=(Math.min(1,G[i]*1.18+.04)*c[1]-G[i])*t;B[i]+=(Math.min(1,B[i]*1.18+.04)*c[2]-B[i])*t}}
  if(o=mk('contour'))pig(C.mk('contour'),tint(hex3(MKC.contour[o[1]]||MKC.contour[0])).map(x=>x*.82),o[0]*.45);
  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const i=y*RW+x,j=((y+Y0)*W+x+X0)*4;px[j]=R[i]*255;px[j+1]=G[i]*255;px[j+2]=B[i]*255}return px}
@@ -1482,7 +1495,11 @@ $('#bctl').addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k
 $('#bctl').addEventListener('change',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()});
 const pnote=t=>$('#people').innerHTML='<p class="note" style="margin:0">'+t+'</p>';
 async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if(!pv||!Ls.length){pnote('No photo');ball=[];bperson=null;return syncBodyUI()}
- if(Ls.some(L=>!L.people)){pnote('Finding people…');try{for(const L of Ls)await detectPeople(L)}catch(err){pnote('Person finder unavailable');return}}
+ if(Ls.some(L=>!L.people)){pnote('Finding people…');busyPill('Loading person finder');busyProg(.05);
+  try{const t0=setInterval(()=>{const b=$('#busyBar'),w=parseFloat(b.style.width)||0;if(w<55)busyProg((w+4)/100)},250);try{await poseModel()}finally{clearInterval(t0)}
+   const todo=Ls.filter(L=>!L.people);for(let i=0;i<todo.length;i++){$('#busyT').textContent='Finding people';busyProg(.6+.4*i/todo.length);await new Promise(r=>setTimeout(r,0));await detectPeople(todo[i])}
+   busyProg(1);await new Promise(r=>setTimeout(r,150))}
+  catch(err){pnote('Person finder unavailable');return}finally{busyProg(null);busyPill(null)}}
  ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));if(ball.length){faceModel().catch(()=>{});segModel().catch(()=>{})}
  if(!ball.length){pnote('No people found');bperson=null;return syncBodyUI()}
  if(bperson&&!ball.some(a=>a.L===bperson.L&&a.P===bperson.P))bperson=null;
