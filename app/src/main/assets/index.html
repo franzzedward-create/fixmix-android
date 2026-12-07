@@ -238,6 +238,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 
 .bbar{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;display:none}.bbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
 input[type=range]{pointer-events:none}
+.expbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(380px,92vw);display:flex;flex-direction:column;gap:10px}
+.expbox h3{margin:0 0 4px;font-size:17px}.expopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.expopt b{font-size:15px}.expopt span{font-size:13px;color:var(--mut)}.expopt.pri{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.expopt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -373,6 +376,10 @@ input[type=range]{pointer-events:none}
     <div class="st-foot"><span id="sinfo"></span><button class="btn" id="sCancel" hidden>Cancel</button><button class="btn pri" id="sGo">Start editing</button></div>
   </div>
 </div>
+<div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
+  <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>Sharper detail, pro lighting and grading, portrait blur when there's a person</span></button>
+  <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
 <script>
@@ -1583,11 +1590,16 @@ const busy=on=>{$('#exp').disabled=on};
 function outSize(cap){const R=crop,qn=FW/pv.width;let W=R.w*qn,H=R.h*qn;const s=Math.min(1,cap/Math.max(W,H));return[Math.max(1,Math.round(W*s)),Math.max(1,Math.round(H*s))]}
 // file names: FM_Image_01, 02, ... (the phone app checks what is already in the folder)
 function outName(ext){try{if(window.FixMixNative&&FixMixNative.nextName)return FixMixNative.nextName(ext)}catch(e){}let n=1;try{n=(+localStorage.getItem('fm_export_n')||0)+1;localStorage.setItem('fm_export_n',n)}catch(e){}return'FM_Image_'+String(n).padStart(2,'0')+'.'+ext}
-$('#exp').addEventListener('click',()=>{
- if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);busy(true);$('#status').textContent='Rendering full size…';
+const expDlg=on=>{$('#expdlg').style.display=on?'grid':'none';if(on)setTimeout(()=>$('#expAI').focus(),30)};
+$('#exp').addEventListener('click',()=>{if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);expDlg(true)});
+$('#expCancel').addEventListener('click',()=>expDlg(false));$('#expdlg').addEventListener('click',e=>{if(e.target.id==='expdlg')expDlg(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#expdlg').style.display==='grid')expDlg(false)});
+$('#expStd').addEventListener('click',()=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';
+ setTimeout(async()=>{try{const[W,H]=outSize(8000),src=compose(crop,W,H,true);await deliver(src,W,H,'')}catch(err){$('#status').textContent='Export failed, image may be too large for this device.'}busy(false)},40)});
+$('#expAI').addEventListener('click',()=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';
  setTimeout(async()=>{
   let W,H,src;try{[W,H]=outSize(6000);src=compose(crop,W,H,true)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.';busy(false);return}
-  try{const o=await aiFinish(src.data,W,H,f=>{$('#status').textContent='AI enhancing '+Math.round(f*100)+'%'});await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'')}
+  try{const o=await aiFinish(src.data,W,H,(f,t)=>{$('#status').textContent=(t||'AI enhancing')+' '+Math.round(f*100)+'%'});await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'')}
   catch(err){console.warn('enhance',err);$('#status').textContent='Saving without AI enhance…';try{await deliver(src,W,H,'')}catch(e2){$('#status').textContent='Export failed, image may be too large for this device.'}}
   busy(false)},40)});
 
@@ -1632,7 +1644,33 @@ async function aiFinish(src,W,H,prog){const zones=faceZones(W,H);let d,OW,OH;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4;let k=.9;for(const z of zones){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)k=Math.min(k,.45+.45*Math.max(0,(dd-.8)/.5))}
    for(let c=0;c<3;c++){const det=Math.max(-28,Math.min(28,(ai[i+c]-lpA[c][p])-(src[i+c]-lpS[c][p])));d[i+c]=src[i+c]+det*k}}
   sharpen(d,OW,OH,.18)}
- prog(.93);await new Promise(r=>setTimeout(r,0));colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
+ prog(.88,'Portrait and lighting');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){console.warn('portrait',e)}
+ if(pm){bokeh(d,OW,OH,pm);prog(.93,'Lighting')}await new Promise(r=>setTimeout(r,0));proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
+// main subject mask from the outline model on the finished image; null when there is no clear person subject
+async function subjectMask(d,W,H){const m=await segModel(),s=Math.min(1,512/Math.max(W,H)),SW=Math.max(16,Math.round(W*s/8)*8),SH=Math.max(16,Math.round(H*s/8)*8),a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(d,W,H),0,0);
+ const c=mkC(SW,SH),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(a,0,0,SW,SH);const px=g.getImageData(0,0,SW,SH).data,inp=new Float32Array(SW*SH*3);for(let i=0,j=0;i<px.length;i+=4,j+=3){inp[j]=px[i]/255;inp[j+1]=px[i+1]/255;inp[j+2]=px[i+2]/255}
+ const z0=tf.zeros([1,1,1,1]),src=tf.tensor4d(inp,[1,SH,SW,3]),dr=tf.scalar(Math.min(1,288/Math.max(SW,SH))),out=await m.executeAsync({src,r1i:z0,r2i:z0,r3i:z0,r4i:z0,downsample_ratio:dr},['Identity_1:0']),pha=await (Array.isArray(out)?out[0]:out).data();[src,z0,dr].forEach(t=>t.dispose());(Array.isArray(out)?out:[out]).forEach(t=>t.dispose());
+ // keep the main people (big connected regions), drop small ones in the background
+ const N=SW*SH,lab=new Int32Array(N),sizes=[0];let nl=0;for(let i=0;i<N;i++){if(pha[i]<.5||lab[i])continue;nl++;let cnt=0;const st=[i];lab[i]=nl;while(st.length){const k=st.pop();cnt++;const x=k%SW,y=(k/SW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=SW||ny>=SH)continue;const q=ny*SW+nx;if(!lab[q]&&pha[q]>=.5){lab[q]=nl;st.push(q)}}}sizes.push(cnt)}
+ const big=Math.max(0,...sizes);if(big<N*.05||big>N*.85)return null;const keep=sizes.map(c=>c>=big*.3);
+ const al=new Float32Array(N);for(let i=0;i<N;i++){if(pha[i]<.02)continue;let ok=lab[i]?keep[lab[i]]:false;if(!ok){const x=i%SW,y=(i/SW)|0;for(let dy=-2;dy<=2&&!ok;dy++)for(let dx=-2;dx<=2;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<SW&&ny<SH&&lab[ny*SW+nx]&&keep[lab[ny*SW+nx]]){ok=true;break}}}if(ok)al[i]=pha[i]}
+ const mc=mkC(SW,SH),mg=mc.getContext('2d'),md=new ImageData(SW,SH);for(let i=0;i<N;i++){md.data[i*4+3]=al[i]*255}mg.putImageData(md,0,0);const fc=mkC(W,H),fg=fc.getContext('2d',{willReadFrequently:true});fg.imageSmoothingQuality='high';fg.drawImage(mc,0,0,W,H);
+ const fd=fg.getImageData(0,0,W,H).data;let o=new Float32Array(W*H);for(let i=0;i<W*H;i++)o[i]=fd[i*4+3]/255;const fr=Math.max(1,Math.round(Math.max(W,H)/900));o=bxBlur(bxBlur(o,W,H,fr),W,H,fr);return o}
+// lens-style background blur: subject colors don't bleed into the blur, bright spots bloom into soft bokeh
+function bokeh(d,W,H,m){const n=W*H,r=Math.max(3,Math.round(Math.max(W,H)*.011)),wb=new Float32Array(n);for(let i=0;i<n;i++)wb[i]=1-m[i];
+ const W1=bxBlur(bxBlur(bxBlur(wb,W,H,r),W,H,r),W,H,r);
+ for(let c=0;c<3;c++){const a=new Float32Array(n);for(let i=0;i<n;i++){let v=d[i*4+c]/255;v=v>.82?v+(v-.82)*2.2:v;a[i]=v*wb[i]}const b=bxBlur(bxBlur(bxBlur(a,W,H,r),W,H,r),W,H,r);
+  for(let i=0;i<n;i++){const bg=W1[i]>1e-3?b[i]/W1[i]:d[i*4+c]/255,t=Math.pow(1-m[i],1.2);d[i*4+c]=Math.min(255,(d[i*4+c]/255*(1-t)+Math.min(1.05,bg)*t)*255)}}}
+// camera-like finish: gentle auto levels, subject lift and separation, filmic highlight roll-off, soft split tone, light vignette
+function proGrade(d,W,H,m){const n=W*H,hist=new Uint32Array(256);for(let i=0;i<n;i+=3){const k=i*4;hist[(.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])|0]++}
+ const tot=hist.reduce((a,b)=>a+b,0);let acc=0,lo=0,hi=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc<tot*.004)lo=v;if(acc<tot*.997)hi=v}lo=Math.min(lo,40);hi=Math.max(hi,200);
+ let sl=0,sw=0,bl=0,bw=0;if(m)for(let i=0;i<n;i+=7){const k=i*4,y=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2];sl+=y*m[i];sw+=m[i];bl+=y*(1-m[i]);bw+=1-m[i]}
+ const subjLift=m&&sw>0&&bw>0?Math.max(0,Math.min(.22,(bl/bw-sl/sw)/255*.8+.06)):0;
+ const lut=new Float32Array(256);for(let v=0;v<256;v++){let x=(v-lo*.5)/(255-lo*.5-(255-hi)*.5);x=Math.max(0,x);const sh=.8,y=x<sh?x:sh+(1-sh)*(1-Math.exp(-(x-sh)/(1-sh)*1.4))/(1-Math.exp(-1.4));lut[v]=Math.max(0,Math.min(1,.012+y*.985))}
+ const cx=W/2,cy=H/2,rmax=Math.hypot(cx,cy);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4,mm=m?m[p]:0;let gain=1+subjLift*mm-(m?.05*(1-mm):0);const rr=Math.hypot(x-cx,y-cy)/rmax,vig=1-.13*Math.pow(Math.max(0,rr-.35)/.65,1.8);gain*=vig;
+  let r=lut[Math.min(255,d[i]*gain|0)],g=lut[Math.min(255,d[i+1]*gain|0)],b=lut[Math.min(255,d[i+2]*gain|0)];const l=.2126*r+.7152*g+.0722*b,sh=Math.max(0,1-l*2.2),hl=Math.max(0,(l-.6)/.4);
+  r+=-.012*sh+.018*hl;g+=.004*sh+.006*hl;b+=.02*sh-.016*hl;d[i]=r*255;d[i+1]=g*255;d[i+2]=b*255}}
 if(0)$('#ai').addEventListener('click',()=>{
  if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);busy(true);$('#status').textContent='Loading AI model…';
  setTimeout(async()=>{
