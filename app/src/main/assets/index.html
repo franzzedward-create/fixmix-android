@@ -232,6 +232,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px rgba(255,255,255,.18);cursor:pointer;padding:0}
 .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}.sw button:disabled{opacity:.35;cursor:default}
 .sw button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(20,20,22,.85);color:#e8ebf2;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;z-index:8;pointer-events:none;backdrop-filter:blur(6px)}
+.busy .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--acc);animation:spn .8s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy .spin{animation:none}}
 </style>
 </head>
 <body>
@@ -262,7 +265,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <span class="tag" id="tag">Original</span>
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
-    <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
+    <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div><div class="busy" id="busy" role="status" aria-live="polite"><span class="spin"></span><span id="busyT"></span></div>
     <button class="gridbtn" id="snapBtn" aria-pressed="true" aria-label="Snap to center" title="Snap to center" style="top:56px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
     <button class="gridbtn" id="gridBtn" aria-pressed="false" aria-label="Grid lines" title="Grid lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
   </section>
@@ -330,7 +333,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <h2>Retouch</h2>
     <div id="bret"></div>
     <h2>Makeup</h2>
-    <div id="bmk"></div>
+    <div id="bmkup"></div>
     <h2>Reshape</h2>
     <div class="ratios" id="bparts"></div>
     <div id="bctl" style="margin-top:10px"></div>
@@ -578,7 +581,7 @@ function applyBeauty(px,W,H,q,k){const P=q.p;if(!q.F||q.F.length<468)return px;c
  if(o=mk('blush')){const c=hex3(MKC.blush[o[1]]||MKC.blush[0]);mul(mask(g=>{ell(g,mid(205,50,187),fw*.11,fw*.08);ell(g,mid(425,280,411),fw*.11,fw*.08)},fw*.07),c,o[0]*.55)}
  if(o=mk('shadow')){const c=hex3(MKC.shadow[o[1]]||MKC.shadow[0]);mul(mask(g=>{[[REu,RBl],[LEu,LBl]].forEach(([lid,br])=>{const lc=mid(...lid),bc=mid(...br),vx=(bc[0]-lc[0])*.6,vy=(bc[1]-lc[1])*.6,top=lid.map(pt);path(g,[...top,...top.slice().reverse().map(([x,y])=>[x+vx,y+vy])]);g.fill()});eyes.forEach(e=>cut(g,e))},fw*.02),c,o[0]*.6)}
  if(o=mk('liner')){const c=hex3(MKC.liner[o[1]]||MKC.liner[0]),mm=mask(g=>{[[REu,33,133],[LEu,263,362]].forEach(([lid,out,inn])=>{const ps=lid.map(pt);for(let n=1;n<ps.length;n++){const f=n/ps.length,outer=lid[0]===out;g.lineWidth=fw*(.004+.007*(outer?1-f:f));g.beginPath();g.moveTo(...ps[n-1]);g.lineTo(...ps[n]);g.stroke()}
-   const po=pt(out),pi=pt(inn),dx=po[0]-pi[0],dy=po[1]-pi[1],L_=Math.hypot(dx,dy)||1;g.lineWidth=fw*.008;g.beginPath();g.moveTo(...po);g.lineTo(po[0]+dx/L_*fw*.035,po[1]+dy/L_*fw*.035-fw*.018);g.stroke()})},.7);
+   const po=pt(out),pi=pt(inn),dx=po[0]-pi[0],dy=po[1]-pi[1],L_=Math.hypot(dx,dy)||1;g.lineWidth=fw*.008;g.beginPath();g.moveTo(...po);g.lineTo(po[0]+dx/L_*fw*.026,po[1]+dy/L_*fw*.026-fw*.013);g.stroke()})},1.1);
   for(let i=0;i<N;i++){const t=mm[i]*o[0]*.92;if(!t)continue;R[i]+=(c[0]-R[i])*t;G[i]+=(c[1]-G[i])*t;B[i]+=(c[2]-B[i])*t}}
  if(o=mk('mascara')){const c=hex3(MKC.mascara[o[1]]||MKC.mascara[0]),up=fw*.006,mm=mask(g=>{[REu,LEu].forEach(lid=>{const ps=lid.map(pt);g.lineWidth=fw*.014;path(g,ps.map(([x,y])=>[x,y-up]),false);g.stroke()});g.globalAlpha=.4;[REl,LEl].forEach(lid=>{g.lineWidth=fw*.006;path(g,lid,false);g.stroke()});g.globalAlpha=1;eyes.forEach(e=>cut(g,e))},1);
   for(let i=0;i<N;i++){const t=mm[i]*o[0];if(!t)continue;const d=t*(.3+.7*(1-Y[i]));R[i]+=(c[0]-R[i])*d;G[i]+=(c[1]-G[i])*d;B[i]+=(c[2]-B[i])*d}}
@@ -593,6 +596,7 @@ function applyWarps(px,W,H,warps,k,L){const o=[0,0,0,0];
    if(q.mv){const wg=(1-t2)*(1-t2),d=q.amt*q.mag*k*wg;sx=x-q.mv[0]*d;sy=y-q.mv[1]*d}
    else{const tt=Math.sqrt(t2),z=tt<.45?0:(tt-.45)/.55,wg=(1-z*z)*(1-z*z),f=1+q.amt*wg,v2=q.lon?v:v/f,u2=q.uni||q.lon?u/f:u;sx=cx+u2*ax-v2*ay;sy=cy+u2*ay+v2*ax}
    if(SG){const gw=segAt(SG,x/k,y/k);if(gw<1){if(gw<=0)continue;sx=x+(sx-x)*gw;sy=y+(sy-y)*gw}}
+   if(q.bn){const bw=boneW(q.bn,x/k,y/k);if(bw<1){if(bw<=0)continue;sx=x+(sx-x)*bw;sy=y+(sy-y)*bw}}
    {const dd=Math.hypot(sx-x,sy-y),bd=Math.min(x,W-1-x,y,H-1-y);if(dd*2>bd){const ef=bd/(2*dd+1e-6);sx=x+(sx-x)*ef;sy=y+(sy-y)*ef}}bil4(Rg.b,Rg.w,Rg.h,sx-Rg.x0,sy-Rg.y0,o);const i=(y*W+x)*4;px[i]=o[0];px[i+1]=o[1];px[i+2]=o[2];px[i+3]=o[3]}}}
  return px}
 function applyPatch(px,W,H,P,k){if(P.fill)return applyFill(px,W,H,P,k);const{x0,y0,bw,bh,ox,oy,ma,mem,q,gw,gh}=P,o=[0,0,0,0];
@@ -1361,6 +1365,8 @@ async function segPerson(L,P){if(P.seg!==undefined)return P.seg;P.seg=null;const
  let n=0;for(let i=0;i<a.length;i++){if(!keep[i])a[i]=0;if(a[i]>.5)n++}if(n<SW*SH*.02)return null;
  const band=Math.max(2,Math.round(.035*Math.max(SW,SH))),fb=bxBlur(bxBlur(a,SW,SH,band),SW,SH,band),f=new Float32Array(SW*SH);for(let i=0;i<f.length;i++)f[i]=Math.min(1,Math.max(a[i],fb[i]*2.2));
  P.seg={x0,y0,kx:SW/cw,ky:SH/ch,W:SW,H:SH,a,f};return P.seg}
+function segD(a,x,y){const dx=a[2]-a[0],dy=a[3]-a[1],l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const ex=a[0]+t*dx-x,ey=a[1]+t*dy-y;return Math.sqrt(ex*ex+ey*ey)}
+function boneW(B,x,y){let ds=1e9,dO=1e9;for(const a of B.s)ds=Math.min(ds,segD(a,x,y));for(const a of B.o)dO=Math.min(dO,segD(a,x,y));const t=Math.max(-1,Math.min(1,(dO-ds)/B.sf)),u=(t+1)/2;return u*u*(3-2*u)}
 function segAt(S,x,y){const fx=(x-S.x0)*S.kx-.5,fy=(y-S.y0)*S.ky-.5;if(fx<0||fy<0||fx>=S.W-1||fy>=S.H-1)return 0;const ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,i=iy*S.W+ix,f=S.f;
  return(f[i]*(1-tx)+f[i+1]*tx)*(1-ty)+(f[i+S.W]*(1-tx)+f[i+S.W+1]*tx)*ty}
 function segWidth(S,c,ax,ay){// half widths of the outline across the axis at point c
@@ -1377,6 +1383,14 @@ function partWarps(P,part){const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.25?p:
  if(part==='Hips'&&hipc){const A=torso?axis(torso,hipc):{ax:0,ay:1};add({x:hipc.x+A.ax*hw*.15,y:hipc.y+A.ay*hw*.15,rx:hw*1.15,ry:hw*.8,...A})}
  if(part==='Arms')[['lsho','lelb','lwri'],['rsho','relb','rwri']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:sw*.22,ry:D(s0,e)*.62,...axis(s0,e)})});
  if(part==='Legs')[['lhip','lknee','lank'],['rhip','rknee','rank']].forEach(([a,b,c])=>{const s0=g(a),e=g(c)||g(b);if(!s0||!e)return;const m=M(s0,e);add({x:m.x,y:m.y,rx:hw*.42,ry:D(s0,e)*.62,...axis(s0,e)})});
+ if(part!=='Head'&&part!=='Nose'){const sg=(a,b,t0=0,t1=1)=>a&&b?[a.x+(b.x-a.x)*t0,a.y+(b.y-a.y)*t0,a.x+(b.x-a.x)*t1,a.y+(b.y-a.y)*t1]:null,nk=torso,n0=g('nose'),
+  lk=g('lknee'),rk=g('rknee'),la=g('lank'),ra=g('rank'),le=g('lelb'),re=g('relb'),lw=g('lwri'),rw=g('rwri'),
+  B={Head:[sg(n0,nk)],Torso:[sg(nk,hipc),sg(ls,lh),sg(rs,rh),sg(ls,rs)],Hips:[sg(lh,rh),sg(lh,lk,0,.35),sg(rh,rk,0,.35),sg(hipc,nk,0,.25)],UpTorso:[sg(nk,hipc,0,.6),sg(ls,rs),sg(ls,lh,0,.55),sg(rs,rh,0,.55)],
+   ArmL:[sg(ls,le),sg(le,lw)],ArmR:[sg(rs,re),sg(re,rw)],LegL:[sg(lh,lk),sg(lk,la)],LegR:[sg(rh,rk),sg(rk,ra)],LowLegs:[sg(lh,lk,.45,1),sg(lk,la),sg(rh,rk,.45,1),sg(rk,ra)]},cl=a=>a.filter(Boolean),
+  plan={Body:[['Torso'],['Head','ArmL','ArmR','LegL','LegR']],Hips:[['Hips'],['Head','UpTorso','ArmL','ArmR','LowLegs']]};
+  W.forEach((q,n)=>{let pl=plan[part];if(part==='Arms'){const side=Math.hypot(q.x-((le||lw||ls||{x:1e9}).x),q.y-((le||lw||ls||{y:1e9}).y))<Math.hypot(q.x-((re||rw||rs||{x:1e9}).x),q.y-((re||rw||rs||{y:1e9}).y))?'L':'R';pl=[['Arm'+side],['Head','Torso','Arm'+(side==='L'?'R':'L'),'LegL','LegR']]}
+   if(part==='Legs'){const side=Math.hypot(q.x-((lk||la||lh||{x:1e9}).x),q.y-((lk||la||lh||{y:1e9}).y))<Math.hypot(q.x-((rk||ra||rh||{x:1e9}).x),q.y-((rk||ra||rh||{y:1e9}).y))?'L':'R';pl=[['Leg'+side],['Head','Torso','ArmL','ArmR','Leg'+(side==='L'?'R':'L')]]}
+   if(!pl)return;const S=cl(pl[0].flatMap(k=>B[k])),O=cl(pl[1].flatMap(k=>B[k]));if(S.length&&O.length)q.bn={s:S.map(a=>a.map(v=>Math.round(v*10)/10)),o:O.map(a=>a.map(v=>Math.round(v*10)/10)),sf:Math.max(4,q.rx*.22)}})}
  if(P.seg&&part!=='Head'&&part!=='Nose')W.forEach(q=>{const wd=segWidth(P.seg,q,q.ax??0,q.ay??1);if(!wd||wd.l+wd.r<4)return;const half=(wd.l+wd.r)/2,off=(wd.r-wd.l)/2,px=-(q.ay??1),py=q.ax??0;q.x+=px*off;q.y+=py*off;q.rx=Math.max(q.rx*.6,Math.min(q.rx*1.6,half*1.45))});
  return W}
 // face controls use a face landmark model (468 points) on the chosen person; body parts use the pose points
@@ -1384,17 +1398,22 @@ const CTL={Head:[['size','Head size',-100,100],['width','Width',-100,100],['jaw'
 let fmModel=null;
 async function faceModel(){if(fmModel)return fmModel;await poseModel();await loadScript('facemesh.js',()=>window.__facemesh);const M=window.__facemesh,bs=atob(M.b),u8=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);
  fmModel=await tf.loadGraphModel(tf.io.fromMemory({modelTopology:M.t,weightSpecs:M.s,weightData:u8.buffer}));window.__facemesh=null;return fmModel}
-async function detectFace(L,P){if(P.face!==undefined)return P.face;P.face=null;const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.2?p:null};let e1=g('leye'),e2=g('reye');const n=g('nose');if(!e1||!e2)return null;if(e1.x>e2.x)[e1,e2]=[e2,e1];
- const m=await faceModel(),w=L.work.width,h=L.work.height,z=mkC(w,h);z.getContext('2d').putImageData(new ImageData(editedPixels(L,false),w,h),0,0);
- const ed=Math.hypot(e2.x-e1.x,e2.y-e1.y)||1;let a=Math.atan2(e2.y-e1.y,e2.x-e1.x),c={x:(e1.x+e2.x)/2-Math.sin(a)*ed*.5,y:(e1.y+e2.y)/2+Math.cos(a)*ed*.5},size=ed*3.3,pts=null;
- if(n){c={x:(c.x+n.x)/2,y:(c.y+n.y)/2}}
- for(let it=0;it<2;it++){const S=192,cc=mkC(S,S),gg=cc.getContext('2d',{willReadFrequently:true});gg.fillStyle='#000';gg.fillRect(0,0,S,S);gg.translate(S/2,S/2);gg.rotate(-a);gg.scale(S/size,S/size);gg.translate(-c.x,-c.y);gg.drawImage(z,0,0);
-  const d=gg.getImageData(0,0,S,S).data,inp=new Float32Array(S*S*3);for(let i=0,j=0;i<d.length;i+=4,j+=3){inp[j]=d[i]/255;inp[j+1]=d[i+1]/255;inp[j+2]=d[i+2]/255}
-  const t=tf.tensor4d(inp,[1,S,S,3]),outs=m.execute(t,['Identity_2:0','Identity_1:0']),mesh=await outs[0].data(),flag=(await outs[1].data())[0];t.dispose();outs.forEach(o=>o.dispose());
-  const ca=Math.cos(a),sa=Math.sin(a),k=size/S;pts=[];for(let i=0;i<468;i++){const x=(mesh[i*3]-S/2)*k,y=(mesh[i*3+1]-S/2)*k;pts.push({x:c.x+x*ca-y*sa,y:c.y+x*sa+y*ca})}
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
-  const l=pts[33],r_=pts[263];a=Math.atan2(r_.y-l.y,r_.x-l.x);c={x:(x0+x1)/2,y:(y0+y1)/2};size=Math.max(x1-x0,y1-y0)*1.5}
- P.face=pts;return pts}
+async function meshAt(m,src,K,c,size,a){const S=192,cc=mkC(S,S),gg=cc.getContext('2d',{willReadFrequently:true});gg.fillStyle='#000';gg.fillRect(0,0,S,S);gg.imageSmoothingQuality='high';
+ gg.translate(S/2,S/2);gg.rotate(-a);gg.scale(S/size,S/size);gg.translate(-c.x,-c.y);gg.scale(1/K,1/K);gg.drawImage(src,0,0);
+ const d=gg.getImageData(0,0,S,S).data,inp=new Float32Array(S*S*3);for(let i=0,j=0;i<d.length;i+=4,j+=3){inp[j]=d[i]/255;inp[j+1]=d[i+1]/255;inp[j+2]=d[i+2]/255}
+ const t=tf.tensor4d(inp,[1,S,S,3]),outs=m.execute(t,['Identity_2:0','Identity_1:0']),mesh=await outs[0].data(),flag=(await outs[1].data())[0];t.dispose();outs.forEach(o=>o.dispose());
+ const ca=Math.cos(a),sa=Math.sin(a),k=size/S,pts=[];for(let i=0;i<468;i++){const x=(mesh[i*3]-S/2)*k,y=(mesh[i*3+1]-S/2)*k;pts.push({x:c.x+x*ca-y*sa,y:c.y+x*sa+y*ca})}return{pts,flag}}
+const meshBox=pts=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}const v={x:pts[152].x-pts[10].x,y:pts[152].y-pts[10].y};
+ return{c:{x:(x0+x1)/2,y:(y0+y1)/2},size:Math.max(x1-x0,y1-y0)*1.35,a:Math.atan2(v.y,v.x)-Math.PI/2}};
+// face map: several starting crops from the pose points, each refined 3 times on the full-resolution photo; keep the most confident
+async function detectFace(L,P){if(P.face!==undefined)return P.face;P.face=null;const g=n=>{const p=P.kp[KPI[n]];return p&&p.s>.15?p:null};let e1=g('leye'),e2=g('reye');const n=g('nose'),l1=g('lear'),l2=g('rear');
+ if(!(e1&&e2)&&!n)return null;const m=await faceModel(),src=L.img,K=(src.naturalWidth||src.width)/L.work.width;
+ let c0,ed,a0=0;if(e1&&e2){if(e1.x>e2.x)[e1,e2]=[e2,e1];ed=Math.hypot(e2.x-e1.x,e2.y-e1.y)||1;a0=Math.atan2(e2.y-e1.y,e2.x-e1.x);c0={x:(e1.x+e2.x)/2-Math.sin(a0)*ed*.45,y:(e1.y+e2.y)/2+Math.cos(a0)*ed*.45};if(n)c0={x:c0.x*.5+n.x*.5,y:c0.y*.5+n.y*.5}}
+ else{ed=l1&&l2?Math.hypot(l1.x-l2.x,l1.y-l2.y)*.5:(P.box.x1-P.box.x0)*.12;c0={x:n.x,y:n.y}}
+ if(l1&&l2)ed=Math.max(ed,Math.hypot(l1.x-l2.x,l1.y-l2.y)*.45);
+ let best=null;for(const sc of[3.4,2.7,4.4]){let c=c0,size=ed*sc,a=a0,r=null;for(let it=0;it<3;it++){r=await meshAt(m,src,K,c,size,a);const b=meshBox(r.pts);c=b.c;size=b.size;a=b.a}
+  if(!best||r.flag>best.flag)best=r;if(best.flag>.85)break}
+ if(!best||best.flag<.15)return null;P.face=best.pts;P.faceScore=best.flag;return P.face}
 function faceWarps(P,part){const F=P.face;if(!F)return null;const p=i=>F[i],D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),M=(...a)=>({x:a.reduce((s,q)=>s+q.x,0)/a.length,y:a.reduce((s,q)=>s+q.y,0)/a.length});
  const top=p(10),chin=p(152),fl=p(234),fr=p(454),fh=D(top,chin),fw=D(fl,fr),up={x:(top.x-chin.x)/fh,y:(top.y-chin.y)/fh},ax=-up.x,ay=-up.y,o=[],add=(ctl,q)=>o.push({part,ctl,pid:P.id,amt:0,size:1,ax,ay,...q});
  const fc=M(top,chin,fl,fr);
@@ -1417,16 +1436,16 @@ const curPartWarps=()=>bperson&&bpart?bperson.L.warps.filter(q=>q.pid===bperson.
 function renderCtl(){const box=$('#bctl'),on=!!(bperson&&bpart),C=on?(CTL[bpart]||CTL0):CTL0;
  box.innerHTML=C.map(([k,lab,mn,mx])=>{const W=curCtl(k);const v=W.length?Math.round(W[0].amt/ctlF(k)*100):0;
   return`<div class="row"><label for="bc-${k}">${lab}</label><input type="range" id="bc-${k}" data-k="${k}" min="${mn}" max="${mx}" value="${v}" class="${mn<0?'slimwide':''}" ${on?'':'disabled'}><output>${mn<0&&v>0?'+':''}${v}</output></div>`}).join('');
- if(on&&CTL[bpart]&&!bperson.P.face&&bperson.P.face!==null){detectFace(bperson.L,bperson.P).catch(e=>console.warn('face',e))}}
+ }
 $('#bctl').addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k||!bperson||!bpart)return;const L=bperson.L,P=bperson.P,k=el.dataset.k,v=+el.value;el.nextElementSibling.textContent=(+el.min<0&&v>0?'+':'')+v;
- if(!P.segDone&&bpart!=='Nose'){if(!P.segP){$('#status').textContent='Finding outline…';P.segP=segPerson(L,P).catch(err=>{console.warn('seg',err);P.seg=null}).finally(()=>{P.segDone=1;$('#status').textContent=P.seg?'':'Outline not found, using pose only'})}await P.segP}
- if(CTL[bpart]&&P.face===undefined){try{await detectFace(L,P)}catch(err){P.face=null}}
- let W=curCtl(k);if(!W.length){W=k==='w'?partWarps(P,bpart):ctlWarps(P,bpart,k);L.warps=[...L.warps,...W]}const a=ctlAmt(bpart,k,v);W.forEach(q=>q.amt=a);bodyLive(L)});
+
+ await analyzeP(L,P);
+ let W=curCtl(k);if(!W.length){W=k==='w'?partWarps(P,bpart):ctlWarps(P,bpart,k);L.warps=[...L.warps,...W]}const a=ctlAmt(bpart,k,v);W.forEach(q=>q.amt=a);bodyLive(L,'geo')});
 $('#bctl').addEventListener('change',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()});
 const pnote=t=>$('#people').innerHTML='<p class="note" style="margin:0">'+t+'</p>';
 async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if(!pv||!Ls.length){pnote('No photo');ball=[];bperson=null;return syncBodyUI()}
  if(Ls.some(L=>!L.people)){pnote('Finding people…');try{for(const L of Ls)await detectPeople(L)}catch(err){pnote('Person finder unavailable');return}}
- ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));
+ ball=Ls.flatMap(L=>L.people.map(P=>({L,P})));if(ball.length){faceModel().catch(()=>{});segModel().catch(()=>{})}
  if(!ball.length){pnote('No people found');bperson=null;return syncBodyUI()}
  if(bperson&&!ball.some(a=>a.L===bperson.L&&a.P===bperson.P))bperson=null;
  $('#people').innerHTML=ball.map(({P},n)=>`<button class="pp${bperson&&bperson.P===P?' on':''}" data-n="${n}" aria-pressed="${!!(bperson&&bperson.P===P)}"><canvas width="136" height="168"></canvas><span>Person ${n+1}</span></button>`).join('');
@@ -1438,18 +1457,21 @@ async function renderBody(){bmk.innerHTML='';const Ls=layers.filter(L=>L.vis);if
 const btOp=(mk)=>{if(!bperson)return null;const L=bperson.L,P=bperson.P;let o=L.warps.find(q=>q.bt&&q.pid===P.id);if(!o&&mk&&P.face){o={bt:1,pid:P.id,amt:0,F:P.face.map(p=>[+p.x.toFixed(1),+p.y.toFixed(1)]),p:{}};L.warps=[o,...L.warps]}return o};
 const btAny=o=>Object.values(o.p).some(x=>Array.isArray(x)?x[0]>0:x>0);
 function bFinish(){if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.amt);buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);renderLayers();syncBodyUI();commit()}
-async function btReady(){if(!bperson)return null;const P=bperson.P;if(P.face===undefined){$('#status').textContent='Mapping face…';try{await detectFace(bperson.L,P)}catch(e){P.face=null}}
- if(!P.face){$('#status').textContent='No face found for this person';return null}if($('#status').textContent==='Mapping face…')$('#status').textContent='';return btOp(true)}
+let busyN=0;function busyPill(t){busyN+=t?1:-1;busyN=Math.max(0,busyN);const b=$('#busy');if(t)$('#busyT').textContent=t;b.style.display=busyN?'flex':'none'}
+const getFace=(L,P)=>P.faceP||(P.faceP=detectFace(L,P).catch(e=>{console.warn('face',e);P.face=null;return null}));
+const getSeg=(L,P)=>P.segP||(P.segP=segPerson(L,P).catch(e=>{console.warn('seg',e);P.seg=null;return null}).finally(()=>{P.segDone=1}));
+async function analyzeP(L,P){if(P.anaP)return P.anaP;busyPill('Analyzing face and body…');P.anaP=Promise.all([getFace(L,P),getSeg(L,P)]).finally(()=>busyPill(null));return P.anaP}
+async function btReady(){if(!bperson)return null;const{L,P}=bperson;await analyzeP(L,P);if(!P.face){$('#status').textContent='No face found for this person';return null}return btOp(true)}
 function renderBeauty(){const on=!!bperson,o=on?btOp(false):null,p=o?o.p:{};
  $('#blooks').innerHTML=['Off',...LOOKS2.map(l=>l[0])].map(n=>`<button class="chip${o&&o.look===n?' on':''}" data-look="${n}" ${on?'':'disabled'}>${n}</button>`).join('');
  $('#bret').innerHTML=RET.map(([k,lab])=>{const v=Math.round((typeof p[k]==='number'?p[k]:0)*100);return`<div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>`}).join('');
- $('#bmk').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
+ $('#bmkup').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
   <div class="sw" role="group" aria-label="${lab} shade">${MKC[k].map((c,i)=>`<button style="background:${c}" data-k="${k}" data-c="${i}" class="${a[1]===i&&v>0?'on':''}" aria-label="${lab} shade ${i+1}" ${on?'':'disabled'}></button>`).join('')}</div></div>`}).join('')}
 const btLive=o=>{o.amt=btAny(o)?1:0;bodyLive(bperson.L)};
-['#bret','#bmk'].forEach(q=>{$(q).addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k)return;el.nextElementSibling.textContent=el.value;const o=await btReady();if(!o)return;const k=el.dataset.k,v=+el.value/100;
+['#bret','#bmkup'].forEach(q=>{$(q).addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k)return;el.nextElementSibling.textContent=el.value;const o=await btReady();if(!o)return;const k=el.dataset.k,v=+el.value/100;
   if(el.dataset.mk){const a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=[v,a[1]];el.closest('.mkrow').querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',v>0&&+b.dataset.c===o.p[k][1]))}else o.p[k]=v;o.look=null;btLive(o)});
  $(q).addEventListener('change',e=>{if(e.target.dataset.k)bFinish()})});
-$('#bmk').addEventListener('click',async e=>{const b=e.target.closest('.sw button');if(!b||b.disabled)return;const o=await btReady();if(!o)return;const k=b.dataset.k,a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=[a[0]>0?a[0]:.5,+b.dataset.c];o.look=null;btLive(o);bFinish()});
+$('#bmkup').addEventListener('click',async e=>{const b=e.target.closest('.sw button');if(!b||b.disabled)return;const o=await btReady();if(!o)return;const k=b.dataset.k,a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=[a[0]>0?a[0]:.5,+b.dataset.c];o.look=null;btLive(o);bFinish()});
 $('#blooks').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;const n=b.dataset.look;const o=await btReady();if(!o)return;
  if(n==='Off'){o.p={};o.look=null}else{const l=LOOKS2.find(x=>x[0]===n);o.p=JSON.parse(JSON.stringify(l[1]));o.look=n}btLive(o);bFinish();$('#status').textContent=n==='Off'?'Looks off':n+' look applied'});
 function syncBodyUI(){try{renderBeauty()}catch(e){console.warn(e)}document.querySelectorAll('#bparts .chip').forEach(c=>{const ok=!!bperson&&partWarps(bperson.P,c.dataset.p).length>0;c.disabled=!ok;c.classList.toggle('on',ok&&c.dataset.p===bpart)});
@@ -1457,14 +1479,14 @@ function syncBodyUI(){try{renderBeauty()}catch(e){console.warn(e)}document.query
  renderCtl();
  $('#bBefore').disabled=!(bperson&&bperson.L.warps.some(q=>q.amt));$('#bReset').disabled=!(bperson&&bperson.L.warps.some(q=>q.pid===bperson.P.id))}
 $('#people').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)return;const it=ball[+b.dataset.n];if(!it)return;bperson=it;sel=layers.indexOf(it.L);bfast=null;renderLayers();
- document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI()});
+ document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI();analyzeP(it.L,it.P)});
 $('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;bpart=b.dataset.p;syncBodyUI()});
-function prepBody(L){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,base=editedPixels(L,false);
- const G=new Uint8ClampedArray(w*h*4);gradeL(L,base,G,w,h,true);bfast={L,G,c:mkC(w,h),B:gradeTo(curR(),{skip:L})}}
-function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,L.warps,1,L),g=F.c.getContext('2d');
+function prepBody(L,mode){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,base=editedPixels(L,false);
+ let G=new Uint8ClampedArray(w*h*4);gradeL(L,base,G,w,h,true);const bts=L.warps.filter(q=>q.bt&&q.amt);if(mode==='geo'&&bts.length)G=applyWarps(G,w,h,bts,1,L);bfast={L,G,mode,c:mkC(w,h),B:gradeTo(curR(),{skip:L})}}
+function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,F.mode==='geo'?L.warps.filter(q=>!q.bt):L.warps,1,L),g=F.c.getContext('2d');
  g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
  const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1}
-function bodyLive(L){if(!bfast||bfast.L!==L)prepBody(L);if(!braf)braf=requestAnimationFrame(bodyFrame)}
+function bodyLive(L,mode){mode=mode||'all';if(!bfast||bfast.L!==L||bfast.mode!==mode)prepBody(L,mode);if(!braf)braf=requestAnimationFrame(bodyFrame)}
 $('#bReset').addEventListener('click',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.pid!==bperson.P.id);buildWW(L);updCache(L);bfast=null;recomp();syncBodyUI();commit()});
 function beforeOn(on){if(!bperson)return;bnone=on;$('#bBefore').classList.toggle('on',on);if(on)bodyLive(bperson.L);else{bfast=null;compDirty=true;queue(false)}}
 $('#bBefore').addEventListener('pointerdown',e=>{if($('#bBefore').disabled)return;e.preventDefault();try{$('#bBefore').setPointerCapture(e.pointerId)}catch(_){}beforeOn(true)});
