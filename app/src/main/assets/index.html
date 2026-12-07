@@ -257,6 +257,9 @@ header #exp{margin-left:auto}
 .sub{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 4px}.mfix{width:100%;margin-top:16px;display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}.mfix span{font-weight:600}.mfix small{color:var(--mut);font-size:12px;flex:1}.mfix svg{width:18px;height:18px;transition:transform .2s}.mfix[aria-expanded=true] svg{transform:rotate(180deg)}
 .huerow{margin-top:-2px}.huerow label{color:var(--mut);font-size:12px}input.hue{--trk:var(--rg)}input.hue::-webkit-slider-runnable-track{height:10px;border-radius:5px}input.hue::-moz-range-track{height:10px;border-radius:5px}input.hue::-webkit-slider-thumb{margin-top:-4px;background:#fff}.hueo{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-left:8px}
 .svdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:20px}.svdlg[hidden]{display:none}.svbox{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}.svbox h3{margin:0 0 6px;font-size:17px}.svbox p{margin:0 0 16px;color:var(--mut);font-size:14px}.svbtns{display:flex;gap:8px;flex-wrap:wrap}.svbtns .btn{flex:1;justify-content:center}#origB.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#status{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;padding:0!important;margin:-1px!important;border:0!important}.hsp{flex:1 1 auto}
+.eyeb{flex:none;width:28px;height:28px;padding:0;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);display:inline-grid;place-items:center;cursor:pointer;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.eyeb svg{width:15px;height:15px}.eyeb.on,.eyeb:active{background:var(--acc);border-color:var(--acc);color:#fff}.eyeb:disabled{opacity:.35;cursor:default}.mkrow .row label{display:flex;align-items:center;gap:6px}.h2eye{display:flex;align-items:center;gap:8px}.h2eye .eyeb{margin-left:auto}
+#origB{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .cmpline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.cmpknob{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#fff;color:#1b1d22;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}.cmpknob svg{width:22px;height:22px}
 .cmplab{position:absolute;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700}.cmplab.l{left:10px}.cmplab.r{right:10px}
 .cmpdone{position:absolute;right:14px;bottom:14px;z-index:9}.cmpdone[hidden]{display:none}
@@ -267,9 +270,9 @@ header #exp{margin-left:auto}
   <h1 aria-label="FixMhe, open menu" id="logoB" role="button" tabindex="0" title="Menu" style="cursor:pointer"><svg class="fmlogo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#3d8bff"/><g transform="translate(-40 0)"><g fill="none" stroke-width="44" stroke-linecap="butt"><g stroke="#ffffff"><path d="M150 380V200a64 64 0 0 1 64-64h14"/><path d="M106 238h110"/></g><g stroke="#0b2452"><path d="M262 380V262a50 50 0 0 1 100 0v118"/><path d="M362 262a50 50 0 0 1 100 0v118" transform="translate(-0 0)"/></g></g></g></svg></h1>
   <button class="btn ibtn" id="undoB" disabled aria-label="Undo (Ctrl+Z)" title="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="btn ibtn" id="redoB" disabled aria-label="Redo (Ctrl+Shift+Z)" title="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-  <button class="btn ibtn" id="origB" disabled aria-pressed="false" aria-label="See original" title="See original"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button class="btn ibtn" id="origB" disabled aria-pressed="false" aria-label="Hold to see original" title="Hold to see original"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="btn sm" id="newP" hidden>New project</button>
-  <span id="status"></span>
+  <span class="hsp"></span><span id="status" role="status" aria-live="polite"></span>
   <button class="btn pri" id="exp" disabled>Save</button>
 </header>
 <main>
@@ -377,7 +380,7 @@ header #exp{margin-left:auto}
     <div id="mfix" hidden>
     <h2>Retouch</h2>
     <div id="bret"></div>
-    <h2>Makeup</h2>
+    <h2 class="h2eye">Makeup <button class="eyeb" data-eye="*" aria-label="Hold to see without makeup" title="Hold to see without makeup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></h2>
     <div id="bmkup"></div>
     </div>
     <h2>Reshape</h2>
@@ -722,6 +725,7 @@ function compose(R,ow,oh,full,op={}){const c=mkC(ow,oh),g=c.getContext('2d',{wil
 
 let pat=null;
 // portrait background blur: project-wide, subject found by the outline model on the current picture
+let rawC=null,rawT=0;
 let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null,pDrag=false,pDragT=0,pLo=null;
 function pDragging(){pDrag=true;clearTimeout(pDragT);pDragT=setTimeout(()=>{pDrag=false;if(!raf)raf=requestAnimationFrame(render)},220)}
 const pKey=S=>JSON.stringify([S.width,S.height,crop,layers.map(L=>[Math.round(L.x),Math.round(L.y),Math.round(L.w),Math.round(L.h),L.vis,L.warps.length,(L.patches||[]).length,L.gver])]);
@@ -744,12 +748,13 @@ function render(){raf=0;if(!pv)return;
  let S=comp;const W=comp.width,H=comp.height;if((pblur>0||pstudio>0)&&!showOrig&&!cropMode)S=portraitPreview(comp);
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  if(oc.width!==W||oc.height!==H){oc.width=W;oc.height=H}
- if(showOrig)ocx.putImageData(compose(R,W,H,false,{raw:true}),0,0);
+ if(showOrig){if(!rawC||rawC.src!==comp||rawC.img.width!==W||rawC.img.height!==H)rawC={src:comp,img:compose(R,W,H,false,{raw:true})};ocx.putImageData(rawC.img,0,0)}
  else if(S.isCanvas){ocx.imageSmoothingQuality='high';ocx.drawImage(S.canvas,0,0,W,H)}
  else{ocx.putImageData(S,0,0);hist(S.data)}
  if(!pat){const c=mkC(16,16),g=c.getContext('2d');g.fillStyle='#cfcfcf';g.fillRect(0,0,16,16);g.fillStyle='#fff';g.fillRect(0,0,8,8);g.fillRect(8,8,8,8);pat=cx.createPattern(c,'repeat')}
  cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(oc,0,0);
- if(cropMode)placeCrop();placeT();if(!$('#pane-body').hidden)placeMarkers();if(patchOn)patchAfterRender()}
+ if(cropMode)placeCrop();placeT();if(!$('#pane-body').hidden)placeMarkers();if(patchOn)patchAfterRender();
+ if(!showOrig&&!cropMode&&(!rawC||rawC.src!==comp)){clearTimeout(rawT);const c0=comp,R0={...R};rawT=setTimeout(()=>{if(comp===c0&&!showOrig&&(!rawC||rawC.src!==comp))rawC={src:comp,img:compose(R0,c0.width,c0.height,false,{raw:true})}},700)}}
 const queue=(g=true)=>{if(g){const L=layers[sel];if(L)touchL(L);compDirty=true;fast=null;fastT=null}if(!raf)raf=requestAnimationFrame(render)};
 const recomp=()=>{fast=null;fastT=null;compDirty=true;queue(false)};
 // fast eraser preview: grade once with the target layer intact (A) and without it (B), then each stroke just masks A over B
@@ -820,10 +825,12 @@ stage.addEventListener('dragleave',()=>drop.classList.remove('over'));
 stage.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=[...e.dataTransfer.files];if(pv)addImages(f);else openStart(f)});
 
 // compare
-const orig=on=>{if(showOrig===on)return;showOrig=on;$('#tag').style.display=on?'block':'none';const b=$('#origB');b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);b.title=on?'Back to edit':'See original';queue()};
+const orig=on=>{if(showOrig===on)return;showOrig=on;$('#tag').style.display=on?'block':'none';const b=$('#origB');b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);b.title='Hold to see original';queue()};
 const cmp=$('#cmp');
 cmp.hidden=true;
-$('#origB').addEventListener('click',()=>{if(!pv)return;orig(!showOrig)});
+{const ob=$('#origB'),up=()=>orig(false);ob.addEventListener('pointerdown',e=>{if(!pv||ob.disabled)return;e.preventDefault();try{ob.setPointerCapture(e.pointerId)}catch(_){}orig(true)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(t=>ob.addEventListener(t,up));ob.addEventListener('contextmenu',e=>e.preventDefault());
+ ob.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();if(pv)orig(true)}});ob.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')up()});ob.addEventListener('blur',up)}
 let tEnd=null;cv.addEventListener('pointerdown',e=>{if(gp||vg)return;if(pan){panDown(e);return}if(tMode){if(e.pointerType==='mouse')endT(true);else tEnd=e.pointerId;return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-frame').hidden){frameTap(e);return}if(!$('#pane-canvas').hidden)canvasTap(e)});
 addEventListener('keydown',e=>{if(e.key==='\\'&&pv)orig(true)});
 addEventListener('keyup',e=>{if(e.key==='\\')orig(false)});
@@ -1623,11 +1630,20 @@ async function btReady(){if(!bperson)return null;const{L,P}=bperson;await analyz
 function renderBeauty(){const on=!!bperson,o=on?btOp(false):null,p=o?o.p:{};
  $('#blooks').innerHTML=['Off',...LOOKS2.map(l=>l[0])].map(n=>`<button class="chip${o&&o.look===n?' on':''}" data-look="${n}" ${on?'':'disabled'}>${n}</button>`).join('');
  $('#bret').innerHTML=RET.map(([k,lab])=>{const v=Math.round((typeof p[k]==='number'?p[k]:0)*100);return`<div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>`}).join('');
- $('#bmkup').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
+ $('#bmkup').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}<button class="eyeb" data-eye="${k}" aria-label="Hold to see without ${lab}" title="Hold to compare" ${on&&v>0?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
   <div class="row huerow"><label for="hu-${k}">Color</label><input type="range" class="hue" id="hu-${k}" data-hk="${k}" min="0" max="1000" value="${Math.round((typeof a[2]==='number'?a[2]:(a[1]||0)/Math.max(1,MKC[k].length-1))*1000)}" style="--rg:${rampCss(k)}" aria-label="${lab} color" ${on?'':'disabled'}><span class="hueo" style="background:rgb(${mkCol(k,typeof a[2]==='number'?a:[0,0,(a[1]||0)/Math.max(1,MKC[k].length-1)]).map(x=>Math.round(x*255)).join(',')})"></span></div></div>`}).join('')}
 const btLive=o=>{o.amt=btAny(o)?1:0;bodyLive(bperson.L)};
+// hold an eye: preview without that makeup item (or without all makeup), release to go back
+let eyeHold=null;
+$('#pane-body').addEventListener('pointerdown',e=>{const b=e.target.closest('.eyeb');if(!b||b.disabled||!bperson)return;e.preventDefault();e.stopPropagation();const o=btOp(false);if(!o)return;
+ const ks=b.dataset.eye==='*'?MKUP.map(m=>m[0]):[b.dataset.eye],saved={};let any=false;ks.forEach(k=>{saved[k]=o.p[k];if(Array.isArray(o.p[k])&&o.p[k][0]>0){o.p[k]=[0,...o.p[k].slice(1)];any=true}});
+ if(!any)return;eyeHold={o,saved,b};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}btLive(o)},true);
+const eyeUp=()=>{if(!eyeHold)return;const{o,saved,b}=eyeHold;eyeHold=null;Object.keys(saved).forEach(k=>o.p[k]=saved[k]);b.classList.remove('on');o.amt=btAny(o)?1:0;if(!bperson)return;const L=bperson.L;buildWW(L);updCache(L);bfast=null;fast=null;fastT=null;compDirty=true;queue(false);syncBodyUI()};
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,eyeUp,true));
+$('#pane-body').addEventListener('contextmenu',e=>{if(e.target.closest('.eyeb'))e.preventDefault()});
+$('#pane-body').addEventListener('click',e=>{if(e.target.closest('.eyeb')){e.preventDefault();e.stopPropagation()}},true);
 ['#bret','#bmkup'].forEach(q=>{$(q).addEventListener('input',async e=>{const el=e.target;if(!el.dataset.k)return;el.nextElementSibling.textContent=el.value;const o=await btReady();if(!o)return;const k=el.dataset.k,v=+el.value/100;
-  if(el.dataset.mk){const a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=typeof a[2]==='number'?[v,a[1],a[2]]:[v,a[1]]}else o.p[k]=v;o.look=null;btLive(o)});
+  if(el.dataset.mk){const eb=el.closest('.row').querySelector('.eyeb');if(eb)eb.disabled=!(v>0);const a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=typeof a[2]==='number'?[v,a[1],a[2]]:[v,a[1]]}else o.p[k]=v;o.look=null;btLive(o)});
  $(q).addEventListener('change',e=>{if(e.target.dataset.k)bFinish()})});
 $('#bmkup').addEventListener('input',async e=>{const el=e.target;if(!el.dataset.hk)return;const k=el.dataset.hk,t=+el.value/1000;el.nextElementSibling.style.background='rgb('+rampAt(MKR[k],t).map(x=>Math.round(x*255)).join(',')+')';const o=await btReady();if(!o)return;
  const a=Array.isArray(o.p[k])?o.p[k]:[0,0];o.p[k]=[a[0]>0?a[0]:.5,a[1]||0,t];if(!(a[0]>0)){const r=$('#bt-'+k);if(r){r.value=50;r.nextElementSibling.textContent=50}}o.look=null;btLive(o)});
