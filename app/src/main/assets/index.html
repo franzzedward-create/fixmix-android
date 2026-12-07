@@ -1614,7 +1614,7 @@ $('#expStd').addEventListener('click',()=>{expDlg(false);busy(true);$('#status')
 $('#expAI').addEventListener('click',()=>{expDlg(false);busy(true);$('#status').textContent='Rendering full size…';
  setTimeout(async()=>{
   let W,H,src;try{[W,H]=outSize(6000);src=compose(crop,W,H,true)}catch(err){$('#status').textContent='Export failed, image may be too large for this device.';busy(false);return}
-  try{const o=await aiFinish(src.data,W,H,(f,t)=>{$('#status').textContent=(t||'AI enhancing')+' '+Math.round(f*100)+'%'});await applyPortrait(o.d,o.W,o.H);await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'')}
+  try{const o=await aiFinish(src.data,W,H,(f,t)=>{$('#status').textContent=(t||'AI enhancing')+' '+Math.round(f*100)+'%'});await deliver(new ImageData(o.d,o.W,o.H),o.W,o.H,'')}
   catch(err){console.warn('enhance',err);$('#status').textContent='Saving without AI enhance…';try{await deliver(src,W,H,'')}catch(e2){$('#status').textContent='Export failed, image may be too large for this device.'}}
   busy(false)},40)});
 
@@ -1660,21 +1660,45 @@ async function aiFinish(src,W,H,prog){const zones=faceZones(W,H);let d,OW,OH;
    for(let c=0;c<3;c++){const det=Math.max(-28,Math.min(28,(ai[i+c]-lpA[c][p])-(src[i+c]-lpS[c][p])));d[i+c]=src[i+c]+det*k}}
   sharpen(d,OW,OH,.1)}
  prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
-// main subject mask from the outline model on the finished image; null when there is no clear person subject
-async function subjectMask(d,W,H,loose){const m=await segModel(),s=Math.min(1,512/Math.max(W,H)),SW=Math.max(16,Math.round(W*s/8)*8),SH=Math.max(16,Math.round(H*s/8)*8),a=mkC(W,H);a.getContext('2d').putImageData(new ImageData(d,W,H),0,0);
- const c=mkC(SW,SH),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(a,0,0,SW,SH);const px=g.getImageData(0,0,SW,SH).data,inp=new Float32Array(SW*SH*3);for(let i=0,j=0;i<px.length;i+=4,j+=3){inp[j]=px[i]/255;inp[j+1]=px[i+1]/255;inp[j+2]=px[i+2]/255}
- const z0=tf.zeros([1,1,1,1]),src=tf.tensor4d(inp,[1,SH,SW,3]),dr=tf.scalar(Math.min(1,288/Math.max(SW,SH))),out=await m.executeAsync({src,r1i:z0,r2i:z0,r3i:z0,r4i:z0,downsample_ratio:dr},['Identity_1:0']),pha=await (Array.isArray(out)?out[0]:out).data();[src,z0,dr].forEach(t=>t.dispose());(Array.isArray(out)?out:[out]).forEach(t=>t.dispose());
- // keep the main people (big connected regions), drop small ones in the background
- const N=SW*SH,lab=new Int32Array(N),sizes=[0];let nl=0;for(let i=0;i<N;i++){if(pha[i]<.5||lab[i])continue;nl++;let cnt=0;const st=[i];lab[i]=nl;while(st.length){const k=st.pop();cnt++;const x=k%SW,y=(k/SW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=SW||ny>=SH)continue;const q=ny*SW+nx;if(!lab[q]&&pha[q]>=.5){lab[q]=nl;st.push(q)}}}sizes.push(cnt)}
+// portrait subject matte: 1) find the main people on the whole frame, 2) re-run the matting model on a tight crop at higher resolution
+// for hair-level edges, 3) snap the matte to real image edges with a guided filter, then scale to the output size
+async function rvmRun(src,sx,sy,sw,sh,maxSide){const m=await segModel(),s=Math.min(1,maxSide/Math.max(sw,sh)),SW=Math.max(16,Math.round(sw*s/8)*8),SH=Math.max(16,Math.round(sh*s/8)*8);
+ const c=mkC(SW,SH),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,sx,sy,sw,sh,0,0,SW,SH);const px=g.getImageData(0,0,SW,SH).data,inp=new Float32Array(SW*SH*3);for(let i=0,j=0;i<px.length;i+=4,j+=3){inp[j]=px[i]/255;inp[j+1]=px[i+1]/255;inp[j+2]=px[i+2]/255}
+ const z0=tf.zeros([1,1,1,1]),t=tf.tensor4d(inp,[1,SH,SW,3]),dr=tf.scalar(Math.min(1,320/Math.max(SW,SH))),out=await m.executeAsync({src:t,r1i:z0,r2i:z0,r3i:z0,r4i:z0,downsample_ratio:dr},['Identity_1:0']),pha=await (Array.isArray(out)?out[0]:out).data();
+ [t,z0,dr].forEach(x=>x.dispose());(Array.isArray(out)?out:[out]).forEach(x=>x.dispose());return{a:Float32Array.from(pha),SW,SH}}
+function guided(I,p,W,H,r,eps){const bx=a=>bxBlur(a,W,H,r),n=W*H,II=new Float32Array(n),Ip=new Float32Array(n);for(let i=0;i<n;i++){II[i]=I[i]*I[i];Ip[i]=I[i]*p[i]}
+ const mI=bx(I),mP=bx(p),cI=bx(II),cIP=bx(Ip),A=new Float32Array(n),B=new Float32Array(n);for(let i=0;i<n;i++){const v=cI[i]-mI[i]*mI[i],cv=cIP[i]-mI[i]*mP[i];A[i]=cv/(v+eps);B[i]=mP[i]-A[i]*mI[i]}
+ const mA=bx(A),mB=bx(B),q=new Float32Array(n);for(let i=0;i<n;i++)q[i]=Math.max(0,Math.min(1,mA[i]*I[i]+mB[i]));return q}
+async function subjectMask(d,W,H,loose){const full=mkC(W,H);full.getContext('2d').putImageData(new ImageData(d,W,H),0,0);
+ // 1) coarse pass, keep the main people
+ const c1=await rvmRun(full,0,0,W,H,512),SW=c1.SW,SH=c1.SH,pha=c1.a,N=SW*SH,lab=new Int32Array(N),sizes=[0];let nl=0;
+ for(let i=0;i<N;i++){if(pha[i]<.5||lab[i])continue;nl++;let cnt=0;const st=[i];lab[i]=nl;while(st.length){const k=st.pop();cnt++;const x=k%SW,y=(k/SW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=SW||ny>=SH)continue;const q=ny*SW+nx;if(!lab[q]&&pha[q]>=.5){lab[q]=nl;st.push(q)}}}sizes.push(cnt)}
  const big=Math.max(0,...sizes);if(big<N*(loose?.015:.05)||big>N*(loose?.96:.85))return null;const keep=sizes.map(c=>c>=big*.3);
- const al=new Float32Array(N);for(let i=0;i<N;i++){if(pha[i]<.02)continue;let ok=lab[i]?keep[lab[i]]:false;if(!ok){const x=i%SW,y=(i/SW)|0;for(let dy=-2;dy<=2&&!ok;dy++)for(let dx=-2;dx<=2;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<SW&&ny<SH&&lab[ny*SW+nx]&&keep[lab[ny*SW+nx]]){ok=true;break}}}if(ok)al[i]=pha[i]}
- const mc=mkC(SW,SH),mg=mc.getContext('2d'),md=new ImageData(SW,SH);for(let i=0;i<N;i++){md.data[i*4+3]=al[i]*255}mg.putImageData(md,0,0);const fc=mkC(W,H),fg=fc.getContext('2d',{willReadFrequently:true});fg.imageSmoothingQuality='high';fg.drawImage(mc,0,0,W,H);
- const fd=fg.getImageData(0,0,W,H).data;let o=new Float32Array(W*H);for(let i=0;i<W*H;i++)o[i]=fd[i*4+3]/255;const fr=Math.max(1,Math.round(Math.max(W,H)/900));o=bxBlur(bxBlur(o,W,H,fr),W,H,fr);return o}
-// lens-style background blur: subject colors don't bleed into the blur, bright spots bloom into soft bokeh
-function bokeh(d,W,H,m,k=1){const n=W*H,r=Math.max(1,Math.round(Math.max(W,H)*.018*k)),wb=new Float32Array(n);for(let i=0;i<n;i++)wb[i]=1-m[i];
- const W1=bxBlur(bxBlur(bxBlur(wb,W,H,r),W,H,r),W,H,r);
- for(let c=0;c<3;c++){const a=new Float32Array(n);for(let i=0;i<n;i++){let v=d[i*4+c]/255;v=v>.82?v+(v-.82)*2.2*k:v;a[i]=v*wb[i]}const b=bxBlur(bxBlur(bxBlur(a,W,H,r),W,H,r),W,H,r);
-  for(let i=0;i<n;i++){const bg=W1[i]>1e-3?b[i]/W1[i]:d[i*4+c]/255,t=Math.pow(1-m[i],1.2)*Math.min(1,k*3);d[i*4+c]=Math.min(255,(d[i*4+c]/255*(1-t)+Math.min(1.05,bg)*t)*255)}}}
+ let bx0=SW,by0=SH,bx1=0,by1=0;for(let i=0;i<N;i++)if(lab[i]&&keep[lab[i]]){const x=i%SW,y=(i/SW)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
+ const kx=W/SW,ky=H/SH,mgx=(bx1-bx0)*.12+8,mgy=(by1-by0)*.08+8,X0=Math.max(0,Math.floor((bx0-mgx)*kx)),Y0=Math.max(0,Math.floor((by0-mgy)*ky)),X1=Math.min(W,Math.ceil((bx1+mgx)*kx)),Y1=Math.min(H,Math.ceil((by1+mgy)*ky));
+ // 2) detail pass on the crop
+ const c2=await rvmRun(full,X0,Y0,X1-X0,Y1-Y0,1024);
+ // working resolution for refinement
+ const ws=Math.min(1,1600/Math.max(W,H)),WW=Math.max(8,Math.round(W*ws)),WH=Math.max(8,Math.round(H*ws)),wn=WW*WH;
+ const draw=(a,aw,ah,dx,dy,dw,dh)=>{const mc=mkC(aw,ah),id=new ImageData(aw,ah);for(let i=0;i<aw*ah;i++)id.data[i*4+3]=Math.max(0,Math.min(255,a[i]*255));mc.getContext('2d').putImageData(id,0,0);const oc=mkC(WW,WH),og=oc.getContext('2d',{willReadFrequently:true});og.imageSmoothingQuality='high';og.drawImage(mc,dx,dy,dw,dh);const od=og.getImageData(0,0,WW,WH).data,o=new Float32Array(wn);for(let i=0;i<wn;i++)o[i]=od[i*4+3]/255;return o};
+ const keepA=new Float32Array(N);for(let i=0;i<N;i++){let ok=lab[i]&&keep[lab[i]];if(!ok&&pha[i]>.02){const x=i%SW,y=(i/SW)|0;for(let dy=-3;dy<=3&&!ok;dy++)for(let dx=-3;dx<=3;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<SW&&ny<SH&&lab[ny*SW+nx]&&keep[lab[ny*SW+nx]]){ok=true;break}}}keepA[i]=ok?1:0}
+ const region=bxBlur(draw(keepA,SW,SH,0,0,WW,WH),WW,WH,Math.max(2,Math.round(WW/80))),fine=draw(c2.a,c2.SW,c2.SH,X0*ws,Y0*ws,(X1-X0)*ws,(Y1-Y0)*ws);
+ const p=new Float32Array(wn);for(let i=0;i<wn;i++)p[i]=fine[i]*Math.min(1,region[i]*2);
+ // 3) edge snap with a guided filter on the picture's brightness
+ const gc=mkC(WW,WH),gg=gc.getContext('2d',{willReadFrequently:true});gg.imageSmoothingQuality='high';gg.drawImage(full,0,0,WW,WH);const gd=gg.getImageData(0,0,WW,WH).data,I=new Float32Array(wn);for(let i=0;i<wn;i++)I[i]=(.299*gd[i*4]+.587*gd[i*4+1]+.114*gd[i*4+2])/255;
+ let q=guided(I,p,WW,WH,Math.max(2,Math.round(WW/220)),2e-3);for(let i=0;i<wn;i++){const v=Math.max(0,Math.min(1,(q[i]-.04)/.9));q[i]=v*v*(3-2*v)*.35+v*.65}
+ if(WW===W&&WH===H)return q;
+ const mc=mkC(WW,WH),id=new ImageData(WW,WH);for(let i=0;i<wn;i++)id.data[i*4+3]=q[i]*255;mc.getContext('2d').putImageData(id,0,0);const fc=mkC(W,H),fg=fc.getContext('2d',{willReadFrequently:true});fg.imageSmoothingQuality='high';fg.drawImage(mc,0,0,W,H);const fd=fg.getImageData(0,0,W,H).data,o=new Float32Array(W*H);for(let i=0;i<W*H;i++)o[i]=fd[i*4+3]/255;
+ return o}
+// lens blur: the blur grows with distance from the subject (soft transition, no halo), the ground near the subject's feet stays in focus,
+// subject colors never bleed into the background, bright spots bloom into round bokeh
+function bokeh(d,W,H,m,k=1){const n=W*H,R=Math.max(1,Math.round(Math.max(W,H)*.02*k)),r1=Math.max(1,Math.round(R*.55)),wb=new Float32Array(n);for(let i=0;i<n;i++)wb[i]=1-m[i];
+ // how far each background pixel is from the subject (0 at the edge, 1 far away)
+ const near=bxBlur(bxBlur(m,W,H,R*2),W,H,R*2),far=new Float32Array(n);let fy=-1;for(let y=H-1;y>=0&&fy<0;y--)for(let x=0;x<W;x+=4)if(m[y*W+x]>.5){fy=y;break}
+ const feetIn=fy>0&&fy<H*.97;for(let y=0;y<H;y++){const plane=feetIn&&y>fy-H*.04?Math.max(.25,1-(y-(fy-H*.04))/(H*.25)):1;for(let x=0;x<W;x++){const i=y*W+x,f=Math.min(1,Math.max(0,1-near[i]*2.2));far[i]=Math.min(1,(.6+.4*f))*(feetIn&&y>fy-H*.04?1-(1-plane)*.8:1)}}
+ const nb=(a,r)=>bxBlur(bxBlur(bxBlur(a,W,H,r),W,H,r),W,H,r),Wa=nb(wb,R),Wb=nb(wb,r1);
+ for(let c=0;c<3;c++){const a=new Float32Array(n);for(let i=0;i<n;i++){let v=d[i*4+c]/255;v=v>.8?v+(v-.8)*2*k:v;a[i]=v*wb[i]}const A=nb(a,R),B=nb(a,r1);
+  for(let i=0;i<n;i++){const o=d[i*4+c]/255,big=Wa[i]>1e-3?A[i]/Wa[i]:o,small=Wb[i]>1e-3?B[i]/Wb[i]:o,f=far[i],bg=small+(big-small)*f,t=Math.pow(1-m[i],1.15)*Math.min(1,k*3)*(.55+.45*f);d[i*4+c]=Math.min(255,(o*(1-t)+Math.min(1.04,bg)*t)*255)}}}
 // camera-like finish: gentle auto levels, subject lift and separation, filmic highlight roll-off, soft split tone, light vignette
 function proGrade(d,W,H,m){const n=W*H,hist=new Uint32Array(256);for(let i=0;i<n;i+=3){const k=i*4;hist[(.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])|0]++}
  const tot=hist.reduce((a,b)=>a+b,0);let acc=0,lo=0,hi=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc<tot*.004)lo=v;if(acc<tot*.997)hi=v}lo=Math.min(lo,40)*.5;hi=255-(255-Math.max(hi,200))*.5;
