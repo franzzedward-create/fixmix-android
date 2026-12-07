@@ -237,6 +237,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @media(prefers-reduced-motion:reduce){.busy .spin{animation:none}}
 
 .bbar{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;display:none}.bbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+input[type=range]{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1642,6 +1643,17 @@ if(0)$('#ai').addEventListener('click',()=>{
   catch(err){$('#status').textContent='AI enhance failed: '+((err&&err.message)||'try a smaller crop')}
   busy(false)},40)});
 }
+
+// sliders only move when the knob itself is grabbed; touching the track or scrolling past it does nothing
+(function(){const TW=18,HIT=26;let drag=null;
+ const thumb=el=>{const r=el.getBoundingClientRect(),mn=+el.min||0,mx=+el.max||100,f=mx>mn?(+el.value-mn)/(mx-mn):0;return{r,mn,mx,cx:r.left+TW/2+f*(r.width-TW),cy:r.top+r.height/2}};
+ const find=(x,y)=>{for(const el of document.querySelectorAll('input[type=range]')){if(el.disabled||!el.offsetParent)continue;const t=thumb(el);if(Math.abs(x-t.cx)<=HIT&&Math.abs(y-t.cy)<=HIT)return{el,t}}return null};
+ document.addEventListener('touchstart',e=>{const p=e.touches[0];if(p&&e.touches.length===1&&find(p.clientX,p.clientY))e.preventDefault()},{passive:false,capture:true});
+ document.addEventListener('pointerdown',e=>{if(e.button>0)return;const h=find(e.clientX,e.clientY);if(!h)return;e.preventDefault();e.stopPropagation();drag={el:h.el,off:e.clientX-h.t.cx,id:e.pointerId,moved:false};try{h.el.focus({preventScroll:true})}catch(_){}},true);
+ const move=e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const el=drag.el,t=thumb(el),x=e.clientX-drag.off,f=Math.max(0,Math.min(1,(x-t.r.left-TW/2)/Math.max(1,t.r.width-TW))),st=el.step==='any'?0:(+el.step||1);
+  let v=t.mn+f*(t.mx-t.mn);if(st)v=Math.round((v-t.mn)/st)*st+t.mn;v=Math.max(t.mn,Math.min(t.mx,v));if(String(v)!==el.value){el.value=v;drag.moved=true;el.dispatchEvent(new Event('input',{bubbles:true}))}};
+ const up=e=>{if(!drag||e.pointerId!==drag.id)return;const el=drag.el,m=drag.moved;drag=null;if(m)el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
+ window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)})();
 </script>
 
 </body>
