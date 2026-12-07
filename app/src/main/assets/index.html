@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fix&amp;Mix</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%231f2023%22/%3E%3Cg%20fill%3D%22%233d8bff%22%3E%3Crect%20x%3D%2256%22%20y%3D%2256%22%20width%3D%2288%22%20height%3D%2222%22/%3E%3Crect%20x%3D%2256%22%20y%3D%2256%22%20width%3D%2222%22%20height%3D%2288%22/%3E%3Crect%20x%3D%22368%22%20y%3D%22434%22%20width%3D%2288%22%20height%3D%2222%22/%3E%3Crect%20x%3D%22434%22%20y%3D%22368%22%20width%3D%2222%22%20height%3D%2288%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%22120%22%20y%3D%22136%22%20width%3D%2256%22%20height%3D%22240%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22136%22%20width%3D%22116%22%20height%3D%2252%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22234%22%20width%3D%2296%22%20height%3D%2248%22/%3E%3C/g%3E%3Crect%20x%3D%22256%22%20y%3D%22136%22%20width%3D%2244%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22/%3E%3Crect%20x%3D%22356%22%20y%3D%22136%22%20width%3D%2244%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22/%3E%3Cpolygon%20points%3D%22300%2C136%20328%2C200%20356%2C136%20356%2C222%20328%2C294%20300%2C222%22%20fill%3D%22%233d8bff%22/%3E%3Crect%20x%3D%22404%22%20y%3D%2292%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22%239cc3ff%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%233d8bff%22/%3E%3Cg%20transform%3D%22translate%28-40%200%29%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%2244%22%20stroke-linecap%3D%22butt%22%3E%3Cpath%20d%3D%22M150%20380V200a64%2064%200%200%201%2064-64h14%22/%3E%3Cpath%20d%3D%22M106%20238h110%22/%3E%3Cpath%20d%3D%22M262%20380V262a50%2050%200%200%201%20100%200v118%22/%3E%3Cpath%20d%3D%22M362%20262a50%2050%200%200%201%20100%200v118%22%20transform%3D%22translate%28-0%200%29%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 header{display:flex;align-items:center;gap:12px;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
 h1{margin:0 auto 0 0;display:flex;align-items:center;gap:10px;line-height:1}
-.fmlogo{width:36px;height:36px;border-radius:8px;display:block;flex:none;box-shadow:0 0 0 1px var(--line)}
+.fmlogo{width:36px;height:36px;border-radius:9px;display:block;flex:none}
 .fm{display:inline-grid;place-items:center;font-size:19px;font-weight:800;letter-spacing:.04em;color:var(--acc);border:2px solid var(--acc);border-radius:7px;padding:5px 7px 4px;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 25%,transparent)}
 h1 small{font-size:13px;font-weight:500;color:var(--mut);letter-spacing:.01em}
 .btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
@@ -232,7 +232,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </head>
 <body>
 <header>
-  <h1 aria-label="Fix and Mix"><svg class="fmlogo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f2023"/><g fill="#3d8bff"><rect x="56" y="56" width="88" height="22"/><rect x="56" y="56" width="22" height="88"/><rect x="368" y="434" width="88" height="22"/><rect x="434" y="368" width="22" height="88"/></g><g fill="#ffffff"><rect x="120" y="136" width="56" height="240"/><rect x="120" y="136" width="116" height="52"/><rect x="120" y="234" width="96" height="48"/></g><rect x="256" y="136" width="44" height="240" fill="#ffffff"/><rect x="356" y="136" width="44" height="240" fill="#ffffff"/><polygon points="300,136 328,200 356,136 356,222 328,294 300,222" fill="#3d8bff"/><rect x="404" y="92" width="36" height="36" fill="#9cc3ff"/></svg><small>Fix&amp;Mix</small></h1>
+  <h1 aria-label="Fix and Mix"><svg class="fmlogo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#3d8bff"/><g transform="translate(-40 0)"><g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="butt"><path d="M150 380V200a64 64 0 0 1 64-64h14"/><path d="M106 238h110"/><path d="M262 380V262a50 50 0 0 1 100 0v118"/><path d="M362 262a50 50 0 0 1 100 0v118" transform="translate(-0 0)"/></g></g></svg><small>Fix&amp;Mix</small></h1>
   <span id="status"></span>
   <button class="btn" id="undoB" disabled aria-label="Undo (Ctrl+Z)">Undo</button>
   <button class="btn" id="redoB" disabled aria-label="Redo (Ctrl+Shift+Z)">Redo</button>
@@ -259,7 +259,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
     <div class="bcur" id="bcur"></div>
     <button class="btn cmp" id="cmp">Hold to compare</button>
     <div class="gridov" id="gridov"></div><div class="guide" id="gdV"></div><div class="guide" id="gdH"></div><div class="bprev" id="bprev"></div>
-    <button class="gridbtn" id="snapBtn" aria-pressed="true" aria-label="Snap to center" title="Snap to center" style="right:56px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
+    <button class="gridbtn" id="snapBtn" aria-pressed="true" aria-label="Snap to center" title="Snap to center" style="top:56px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg></button>
     <button class="gridbtn" id="gridBtn" aria-pressed="false" aria-label="Grid lines" title="Grid lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
   </section>
   <aside id="side">
@@ -342,7 +342,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </main>
 <div class="start" id="start" role="dialog" aria-modal="true" aria-labelledby="stT">
   <div class="sbox">
-    <div class="st-logo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f2023"/><g fill="#3d8bff"><rect x="56" y="56" width="88" height="22"/><rect x="56" y="56" width="22" height="88"/><rect x="368" y="434" width="88" height="22"/><rect x="434" y="368" width="22" height="88"/></g><g fill="#ffffff"><rect x="120" y="136" width="56" height="240"/><rect x="120" y="136" width="116" height="52"/><rect x="120" y="234" width="96" height="48"/></g><rect x="256" y="136" width="44" height="240" fill="#ffffff"/><rect x="356" y="136" width="44" height="240" fill="#ffffff"/><polygon points="300,136 328,200 356,136 356,222 328,294 300,222" fill="#3d8bff"/><rect x="404" y="92" width="36" height="36" fill="#9cc3ff"/></svg><span>Fix&amp;Mix</span></div>
+    <div class="st-logo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#3d8bff"/><g transform="translate(-40 0)"><g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="butt"><path d="M150 380V200a64 64 0 0 1 64-64h14"/><path d="M106 238h110"/><path d="M262 380V262a50 50 0 0 1 100 0v118"/><path d="M362 262a50 50 0 0 1 100 0v118" transform="translate(-0 0)"/></g></g></svg><span>Fix&amp;Mix</span></div>
     <h2 class="st-h" id="stT">New project</h2>
     <p class="st-sub">Pick a canvas shape, add your images, then start editing.</p>
     <div class="st-sec"><b>1. Aspect ratio</b>
