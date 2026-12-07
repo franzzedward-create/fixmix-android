@@ -193,6 +193,15 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);height:auto}.stage{height:62vh;min-height:320px}aside{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:600px){.fmlogo{width:32px;height:32px}.fm{font-size:17px}.btn{padding:0 13px}.looks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* phone held sideways: canvas locked on the left, tools scroll on the right */
+/* phones/tablets held upright: header + canvas stay put, only the tools panel scrolls */
+@media (max-width:900px) and (orientation:portrait){
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column;height:100dvh}
+ header{flex:none}
+ main{flex:1;min-height:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .stage{height:min(56dvh,calc(100dvh - 300px));min-height:240px}
+ aside{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+}
 @media (orientation:landscape) and (max-height:620px){
  html,body{height:100%;overflow:hidden}
  body{display:flex;flex-direction:column;height:100dvh}
