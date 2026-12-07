@@ -394,7 +394,7 @@ header #exp{margin-left:auto}
 </div>
 <div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
   <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
-  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>2K HD, AI-rebuilt sharpness, pro grading and studio lighting</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>Full size, AI-rebuilt detail and refined edges, pro grading and studio lighting</span></button>
   <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
@@ -1696,23 +1696,18 @@ function cleanFinish(d,W,H,nr,crisp){const n=W*H,Y=new Float32Array(n),Cb=new Fl
  for(let i=0;i<n;i++)Y[i]=Y[i]+(Yd[i]-Y[i])*nr;
  if(crisp>0){const b=bxBlur(Y,W,H,1);for(let i=0;i<n;i++){const e=Y[i]-b[i];Y[i]+=Math.max(-.08,Math.min(.08,e*crisp))}}
  for(let i=0;i<n;i++){const y=Y[i],cb=Cbs[i]*.85+Cb[i]*.15,cr=Crs[i]*.85+Cr[i]*.15,r=cr+y,b=cb+y,g=(y-.299*r-.114*b)/.587;d[i*4]=r*255;d[i*4+1]=g*255;d[i*4+2]=b*255}}
-// AI enhanced at 2K HD (2560 px long side).
-// Big photos: high-quality downscale (removes phone noise and pixel grain), edge-preserving clean-up, crisp edges. No guessing of detail.
-// Smaller or soft photos: the GAN rebuilds sharp, natural texture at 2K; colours and every edit stay from your image; faces get a lighter touch.
-async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),OW0=Math.round(W*2560/Math.max(W,H)),OH0=Math.round(H*2560/Math.max(W,H)),zones=faceZones(W,H);
- const S=OW0/W,OW=OW0,OH=OH0;zones.forEach(z=>{z.x*=S;z.y*=S;z.r*=S});let d;
- if(Math.max(W,H)>=2560&&sh>=.24){prog(.2,'Cleaning up');await new Promise(r=>setTimeout(r,0));
-  // downscale in halving steps for a clean result
-  let cw=W,ch=H,cur=src;while(cw/2>=OW){const nw=Math.round(cw/2),nh=Math.round(ch/2);cur=resizeRGBA(cur,cw,ch,nw,nh);cw=nw;ch=nh}
-  d=new Uint8ClampedArray(cw===OW&&ch===OH?cur:resizeRGBA(cur,cw,ch,OW,OH));prog(.5,'Cleaning up');await new Promise(r=>setTimeout(r,0));cleanFinish(d,OW,OH,.85,.5)}
- else{const iw=Math.max(16,Math.round(OW/4)),ih=Math.max(16,Math.round(OH/4)),small=resizeRGBA(src,W,H,iw,ih);
-  let ai=await upscale4x(small,iw,ih,v=>prog(v*.75,'AI enhancing'));if(iw*4!==OW||ih*4!==OH)ai=resizeRGBA(ai,iw*4,ih*4,OW,OH);
-  prog(.8,'Restoring detail');await new Promise(r=>setTimeout(r,0));const su=resizeRGBA(src,W,H,OW,OH),n=OW*OH;d=new Uint8ClampedArray(su);
-  const soft=sh<.3,kb=soft?1:.6,rl=Math.max(2,Math.round(Math.max(OW,OH)/(soft?260:600))),fz=new Float32Array(n).fill(1);
-  for(const z of zones){const x0=Math.max(0,Math.floor(z.x-z.r*1.3)),x1=Math.min(OW,Math.ceil(z.x+z.r*1.3)),y0=Math.max(0,Math.floor(z.y-z.r*1.3)),y1=Math.min(OH,Math.ceil(z.y+z.r*1.3));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)fz[y*OW+x]=Math.min(fz[y*OW+x],.8+.2*Math.max(0,(dd-.8)/.5))}}
-  for(let c=0;c<3;c++){const df=new Float32Array(n);for(let i=0;i<n;i++)df[i]=ai[i*4+c]-su[i*4+c];const lp=bxBlur(bxBlur(df,OW,OH,rl),OW,OH,rl);for(let i=0;i<n;i++){const det=Math.max(-150,Math.min(150,df[i]-lp[i]));d[i*4+c]=su[i*4+c]+det*kb*fz[i]}
-   prog(.82+c*.02);await new Promise(r=>setTimeout(r,0))}
-  cleanFinish(d,OW,OH,.35,.2)}
+// AI enhanced at the photo's own size: the GAN rebuilds sharp, natural detail from a half-size copy (up to 1024 px, then 4x),
+// that detail replaces the photo's soft or ragged fine detail, then an edge-preserving clean-up smooths noise and jagged edges and crisps them.
+// Colours and every edit stay from your image; faces get a lighter touch.
+async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),OW=W,OH=H,zones=faceZones(W,H),n=OW*OH;
+ const Lin=Math.max(64,Math.min(Math.round(Math.max(W,H)/2),1024)),iw=Math.max(16,Math.round(W*Lin/Math.max(W,H))),ih=Math.max(16,Math.round(H*Lin/Math.max(W,H))),small=resizeRGBA(src,W,H,iw,ih);cleanFinish(small,iw,ih,1,0);
+ let ai=await upscale4x(small,iw,ih,v=>prog(v*.75,'AI enhancing'));ai=(iw*4===OW&&ih*4===OH)?ai:resizeRGBA(ai,iw*4,ih*4,OW,OH);
+ prog(.8,'Refining edges');await new Promise(r=>setTimeout(r,0));const su=src,d=new Uint8ClampedArray(src);
+ const ratio=4*Lin/Math.max(W,H),soft=sh<.3,kb=soft?1:ratio>=1.9?.75:.55,rl=Math.max(2,Math.round(Math.max(OW,OH)/(soft?320:700))),fz=new Float32Array(n).fill(1);
+ for(const z of zones){const x0=Math.max(0,Math.floor(z.x-z.r*1.3)),x1=Math.min(OW,Math.ceil(z.x+z.r*1.3)),y0=Math.max(0,Math.floor(z.y-z.r*1.3)),y1=Math.min(OH,Math.ceil(z.y+z.r*1.3));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const dd=Math.hypot(x-z.x,y-z.y)/z.r;if(dd<1.3)fz[y*OW+x]=Math.min(fz[y*OW+x],.8+.2*Math.max(0,(dd-.8)/.5))}}
+ for(let c=0;c<3;c++){const df=new Float32Array(n);for(let i=0;i<n;i++)df[i]=ai[i*4+c]-su[i*4+c];const lp=bxBlur(bxBlur(df,OW,OH,rl),OW,OH,rl);for(let i=0;i<n;i++){const det=Math.max(-150,Math.min(150,df[i]-lp[i]));d[i*4+c]=su[i*4+c]+det*kb*fz[i]}
+  prog(.82+c*.02);await new Promise(r=>setTimeout(r,0))}
+ cleanFinish(d,OW,OH,.75,.3);
  prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}if(pm){prog(.93,'Studio light');await new Promise(r=>setTimeout(r,0));studioLight(d,OW,OH,pm,Math.max(.35,pstudio))}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
 // portrait subject matte: 1) find the main people on the whole frame, 2) re-run the matting model on a tight crop at higher resolution
 // for hair-level edges, 3) snap the matte to real image edges with a guided filter, then scale to the output size
