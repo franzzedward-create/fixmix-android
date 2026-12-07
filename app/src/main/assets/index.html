@@ -253,6 +253,7 @@ header #exp{margin-left:auto}
 @keyframes okpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}@keyframes okdraw{to{stroke-dashoffset:0}}@keyframes okfade{0%,75%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.savedok.on circle,.savedok.on path{animation:none;stroke-dashoffset:0}}
 .cmpov{position:absolute;z-index:8;touch-action:none;cursor:ew-resize}.cmpov[hidden]{display:none}.cmpov canvas{position:absolute;inset:0;width:100%;height:100%}
+.hrsum{font-size:13px;color:var(--mut);margin:2px 0 8px;line-height:1.5}.hrsum b{color:var(--ink);font-weight:600}.hrlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.hrp{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}.hrp input{margin-top:4px;accent-color:var(--acc)}.hrth{flex:none;width:56px;height:56px;border-radius:9px;overflow:hidden;background:var(--stage)}.hrth canvas{width:100%;height:100%;object-fit:cover;display:block}.hrtx{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut);min-width:0}.hrtx b{font-size:13px;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px}.hrsc{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;font-weight:600}.hrsc.lo{background:rgba(255,90,90,.18);color:#ff7a7a}.hrsc.md{background:rgba(255,190,70,.18);color:#ffc35a}.hrsc.hi{background:rgba(70,200,120,.18);color:#5fd38a}.hrtx span::before{content:'• '}
 .cmpline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.cmpknob{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#fff;color:#1b1d22;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}.cmpknob svg{width:22px;height:22px}
 .cmplab{position:absolute;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700}.cmplab.l{left:10px}.cmplab.r{right:10px}
 .cmpdone{position:absolute;right:14px;bottom:14px;z-index:9}.cmpdone[hidden]{display:none}
@@ -323,6 +324,14 @@ header #exp{margin-left:auto}
       <div class="row"><label for="txLh">Line height</label><input type="range" id="txLh" min="70" max="250" value="120"><output id="txLhO">120</output></div>
       <div class="row"><label for="txLs">Spacing</label><input type="range" id="txLs" min="-10" max="60" value="0"><output id="txLsO">0</output></div>
       <div class="crow"><button class="btn pri" id="txAdd" disabled>Add text</button></div>
+    </div>
+    <div class="tpanel" id="tp-hires" hidden>
+      <p class="hrsum" id="hrSum">Analyzing photo…</p>
+      <div class="busy" id="hrBusy" role="status" aria-live="polite"><div class="busyrow"><span class="spin"></span><span id="hrBusyT"></span></div><span class="bbar" style="display:block"><i id="hrBar"></i></span></div>
+      <div class="hrlist" id="hrList"></div>
+      <div class="row"><label for="hrFace">Face detail</label><input type="range" id="hrFace" min="0" max="100" value="90"><output id="hrFaceO">90</output></div>
+      <div class="row"><label for="hrSharp">Subject sharpness</label><input type="range" id="hrSharp" min="0" max="100" value="70"><output id="hrSharpO">70</output></div>
+      <div class="crow"><button class="btn pri" id="hrGo" disabled>Make Hi-res</button><button class="btn" id="hrRe">Analyze again</button></div>
     </div>
     <div class="tpanel" id="tp-patch" hidden>
       <div class="row"><label for="psize">Size</label><input type="range" id="psize" min="0" max="1000" value="400"><output id="psizeO">40</output></div>
@@ -955,16 +964,17 @@ addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k
 // history (undo / redo)
 let hst=[],hix=-1;
 function snapMask(L){L.snap=L.mask.getContext('2d').getImageData(0,0,L.mask.width,L.mask.height)}
-const snapshot=()=>({pb:pblur,ps:pstudio,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
- layers:layers.map(L=>({L,im:L.img,tx:L.text?JSON.stringify(L.text):null,col:JSON.stringify(L.col),pk:L.patches,wj:JSON.stringify(L.warps),cr:{...L.cr},x:L.x,y:L.y,w:L.w,h:L.h,op:L.op,vis:L.vis,m:L.snap}))});
+const snapshot=()=>({fw:FW,fh:FH,pvw:pv.width,pvh:pv.height,pb:pblur,ps:pstudio,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
+ layers:layers.map(L=>({L,im:L.img,tx:L.text?JSON.stringify(L.text):null,col:JSON.stringify(L.col),pk:L.patches,wj:JSON.stringify(L.warps),cr:{...L.cr},x:L.x,y:L.y,w:L.w,h:L.h,op:L.op,vis:L.vis,m:L.snap,wk:[L.work.width,L.work.height]}))});
 const updH=()=>{$('#undoB').disabled=hix<=0;$('#redoB').disabled=hix>=hst.length-1};
 function commit(){if(!pv)return;if(cmpBefore)hideCompare();hst=hst.slice(0,hix+1);hst.push(snapshot());if(hst.length>40)hst.shift();hix=hst.length-1;updH()}
 function restore(h){
  if(h.ps!==undefined&&h.ps!==pstudio){pstudio=h.ps;try{$('#pStudio').value=Math.round(pstudio*100);$('#pStudioO').textContent=Math.round(pstudio*100)}catch(e){}pbCache=null}
  if(h.pb!==undefined&&h.pb!==pblur){pblur=h.pb;try{$('#pBlur').value=Math.round(pblur*100);$('#pBlurO').textContent=Math.round(pblur*100)}catch(e){}pbCache=null}
 
+ if(h.fw&&(h.fw!==FW||h.pvw!==pv.width)){FW=h.fw;FH=h.fh;pv={width:h.pvw,height:h.pvh};view={s:1,x:0,y:0};applyView()}
  crop={...h.crop};ratio=h.ratio;cropMode=false;lc=null;syncCrop();
- layers=h.layers.map(e=>{const L=e.L;if(e.im&&L.img!==e.im){L.img=e.im;redrawWork(L)}if(e.tx&&JSON.stringify(L.text)!==e.tx){L.text=JSON.parse(e.tx);buildText(L);L.snap=e.m}if(JSON.stringify(L.col)!==e.col){L.col=JSON.parse(e.col);touchL(L)}if(L.patches!==e.pk||JSON.stringify(L.warps)!==e.wj){L.patches=e.pk;L.warps=JSON.parse(e.wj);buildWW(L);updCache(L)}Object.assign(L,{cr:{...e.cr},x:e.x,y:e.y,w:e.w,h:e.h,op:e.op,vis:e.vis});
+ layers=h.layers.map(e=>{const L=e.L;if(e.im&&L.img!==e.im){L.img=e.im;if(e.wk)resizeWork(L,e.wk[0],e.wk[1]);redrawWork(L);L.people=null}if(e.tx&&JSON.stringify(L.text)!==e.tx){L.text=JSON.parse(e.tx);buildText(L);L.snap=e.m}if(JSON.stringify(L.col)!==e.col){L.col=JSON.parse(e.col);touchL(L)}if(L.patches!==e.pk||JSON.stringify(L.warps)!==e.wj){L.patches=e.pk;L.warps=JSON.parse(e.wj);buildWW(L);updCache(L)}Object.assign(L,{cr:{...e.cr},x:e.x,y:e.y,w:e.w,h:e.h,op:e.op,vis:e.vis});
   if(L.snap!==e.m&&e.m.width===L.mask.width&&e.m.height===L.mask.height){L.mask.getContext('2d').putImageData(e.m,0,0);L.snap=e.m;updCache(L)}return L});
  sel=Math.min(h.sel,layers.length-1);renderLayers();clearTimeout(settle);fast=null;fastT=null;compDirty=true;queue(true);
  $('#status').textContent=Math.round(crop.w*FW/pv.width)+' × '+Math.round(crop.h*FH/pv.height);schedPrep();if(!$('#pane-body').hidden){bfast=null;syncBodyUI()}}
@@ -1238,11 +1248,16 @@ async function pmFill(w,h,base,sd,x0,y0,x1,y1,prog){
 // AI fill (MI-GAN inpainting, runs on device) with PatchMatch as a fallback
 const ORT_LOCAL=true;let miganP=null;
 function b64u8(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
-function loadMigan(){return miganP||(miganP=(async()=>{
+let ortP=null,gpenP=null;
+function loadOrt(){return ortP||(ortP=(async()=>{
  if(ORT_LOCAL){await loadScript('ort.wasm.min.js',()=>window.ort);await loadScript('ort-glue.js',()=>window.__ortMjs);await loadScript('ort-bin.js',()=>window.__ortWasm);
   ort.env.wasm.wasmPaths={mjs:URL.createObjectURL(new Blob([window.__ortMjs],{type:'text/javascript'})),wasm:URL.createObjectURL(new Blob([b64u8(window.__ortWasm)],{type:'application/wasm'}))};window.__ortWasm=null}
  else{await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js',()=>window.ort);ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'}
- ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+ ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false})().catch(e=>{ortP=null;throw e}))}
+// face restoration model (GPEN-BFR-256, weights stored 8-bit): re-renders a blurry or tiny face as a clean, sharp one, on the device
+function loadGpen(){return gpenP||(gpenP=(async()=>{await loadOrt();await loadScript('gpen.js',()=>window.__gpen);const b=b64u8(window.__gpen);window.__gpen=null;
+ return ort.InferenceSession.create(b,{executionProviders:['wasm'],graphOptimizationLevel:'all'})})().catch(e=>{gpenP=null;throw e}))}
+function loadMigan(){return miganP||(miganP=(async()=>{await loadOrt();
  await loadScript('migan-1.js',()=>window.__migan&&window.__migan[0]);await loadScript('migan-2.js',()=>window.__migan&&window.__migan[1]);
  const a=b64u8(window.__migan[0]),b=b64u8(window.__migan[1]),buf=new Uint8Array(a.length+b.length);buf.set(a);buf.set(b,a.length);window.__migan=null;
  return ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'})})().catch(e=>{miganP=null;throw e}))}
@@ -1289,13 +1304,13 @@ async function polishNow(){if(!pt||!pt.has)return;const L=pt.L,w=L.work.width,h=
 
 // tools: crop, eraser, patch (one at a time; controls show only for the active tool)
 let tool=null,emode='erase',ctap=null;
-function toolUI(){document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool));['crop','erase','patch','text'].forEach(k=>$('#tp-'+k).hidden=k!==tool);if(tool==='text')syncText()}
+function toolUI(){document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool));['crop','erase','patch','text','hires'].forEach(k=>$('#tp-'+k).hidden=k!==tool);if(tool==='text')syncText();if(tool==='hires')hrAnalyze()}
 function closeTool(){if(tool==='erase')brush=null;if(tool==='patch'){patchOn=false;pt=null}tool=null;toolUI();syncBrush();syncPatch();compDirty=true;queue(false)}
 function setTool(t){if(!pv)return;if(tool===t){if(t==='crop'&&cropMode)endCrop(true);closeTool();return}
  if(tool==='crop'&&cropMode)endCrop(true);if(tool)closeTool();if(tMode)endT(true);if(pan)endPan();
  tool=t;toolUI();if(t==='crop'&&!startCrop()){tool=null;toolUI();return}if(t==='erase')brush=emode;if(t==='patch')patchOn=true;
  syncBrush();syncPatch();schedPrep();compDirty=true;queue(false)}
-$('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;if(b.dataset.tool==='hires'){runHiRes();return}setTool(b.dataset.tool)});
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;setTool(b.dataset.tool)});
 function layerAt(p){for(let i=layers.length-1;i>=0;i--){const L=layers[i];if(!L.vis||!inE(L,p))continue;const q=toLocal(L,p);
  if(q.x<0||q.y<0||q.x>=L.cache.width||q.y>=L.cache.height)continue;if(L.text)return L;if(L.cache.getContext('2d',{willReadFrequently:true}).getImageData(q.x|0,q.y|0,1,1).data[3]>10)return L}return null}
 function canvasTap(e){if(!pv||cropMode||(tool&&tool!=='text'))return;const now=performance.now();
@@ -1627,34 +1642,126 @@ function outSize(cap){const R=crop,qn=FW/pv.width;let W=R.w*qn,H=R.h*qn;const s=
 function xprog(f,t){const b=$('#xprog');if(f==null){b.style.display='none';return}b.style.display='flex';if(t)$('#xprogT').textContent=t;const v=Math.round(Math.max(0,Math.min(1,f))*100);$('#xprogBar').style.width=v+'%';$('#xprogP').textContent=v+'%';b.setAttribute('aria-valuenow',v)}
 function savedCheck(){const e=$('#savedok');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1700)}
 
-// Hi-res: rebuilds the selected photo's own pixels sharper (blurry shots are restored, edges refined, noise cleaned), then shows a before/after slider
+// Hi-res: the analyzer finds each person and what needs fixing (soft focus, small face, grain, low light). Faces are re-rendered by a
+// face-restoration model (GPEN) and merged with the photo's own fine detail, the subject gets edge-aware sharpening that skips grain,
+// the background stays natural (never blurred). Small photos are also doubled in size. A before/after slider shows the result.
 function redrawWork(L){const w=L.work.width,h=L.work.height,g=L.work.getContext('2d');g.clearRect(0,0,w,h);g.imageSmoothingQuality='high';g.drawImage(L.img,0,0,w,h);L._pk=null;buildWW(L);updCache(L);touchL(L)}
-async function hiResPixels(src,W,H,OW,OH,prog){const sh=sharpness(src,W,H);let f=1;if(sh<.3)for(const t of[1.5,2,3,4]){f=t;if(sharpness(src,W,H,t)>=.3)break}
- const blurry=f>1,long=Math.max(W,H),Lin=Math.max(64,Math.min(1024,Math.round(blurry?long/f:long/2))),iw=Math.max(16,Math.round(W*Lin/long)),ih=Math.max(16,Math.round(H*Lin/long));
- const small=resizeRGBA(src,W,H,iw,ih);cleanFinish(small,iw,ih,1,0);let ai=await upscale4x(small,iw,ih,v=>prog(.05+v*.75,'Rebuilding detail'));
- prog(.82,'Refining edges');await new Promise(r=>setTimeout(r,0));ai=resizeRGBA(ai,iw*4,ih*4,OW,OH);const su=(OW===W&&OH===H)?src:resizeRGBA(src,W,H,OW,OH),n=OW*OH,d=new Uint8ClampedArray(su);
- const kb=blurry?1:.6,rl=Math.max(2,Math.round(Math.max(OW,OH)/Lin*(blurry?1.4:.8)));
- for(let c=0;c<3;c++){const df=new Float32Array(n);for(let i=0;i<n;i++)df[i]=ai[i*4+c]-su[i*4+c];const lp=bxBlur(bxBlur(df,OW,OH,rl),OW,OH,rl);for(let i=0;i<n;i++){const det=Math.max(-160,Math.min(160,df[i]-lp[i]));d[i*4+c]=su[i*4+c]+det*kb}
-  prog(.84+c*.03);await new Promise(r=>setTimeout(r,0))}
- cleanFinish(d,OW,OH,blurry?.55:.4,.35);prog(1);return d}
-let hiBusy=false;
-async function runHiRes(){if(!pv||hiBusy)return;const L=layers[sel];if(!L||L.text){$('#status').textContent='Select a photo layer';return}if(tool)closeTool();if(tMode)endT(true);
- hiBusy=true;busy(true);const before=cx.getImageData(0,0,cv.width,cv.height);xprog(.02,'Hi-res');
- try{const W=L.img.naturalWidth||L.img.width,H=L.img.naturalHeight||L.img.height,long=Math.max(W,H),sc=long<1200?Math.min(2,2400/long):Math.min(1,3000/long),OW=Math.round(W*sc),OH=Math.round(H*sc);
-  const c0=mkC(W,H),g0=c0.getContext('2d',{willReadFrequently:true});g0.drawImage(L.img,0,0);const src=g0.getImageData(0,0,W,H).data;
-  const d=await hiResPixels(src,W,H,OW,OH,(v,t)=>xprog(v,t));const out=mkC(OW,OH);out.getContext('2d').putImageData(new ImageData(d,OW,OH),0,0);
+function resizeWork(L,w,h){if(L.work.width===w&&L.work.height===h)return;const om=L.mask;L.work=mkC(w,h);L.mask=mkC(w,h);const mg=L.mask.getContext('2d');mg.imageSmoothingQuality='high';mg.drawImage(om,0,0,w,h);
+ L.cache=mkC(w,h);L.ww=L.work;L.th=null;L.people=null;L._btc=null;L.gkey=null;L.gwk=null;snapMask(L)}
+function gaussF(a,W,H,s){if(s<=.3)return a;if(s<1.05)return bxBlur(a,W,H,1);const r=Math.max(1,Math.round((Math.sqrt(1+4*s*s)-1)/2));return bxBlur(bxBlur(bxBlur(a,W,H,r),W,H,r),W,H,r)}
+const FFHQ5=[[.37691676,.46864664],[.62285697,.46912813],[.50123859,.61331904],[.39308822,.72541100],[.61150205,.72490465]].map(p=>[p[0]*256,p[1]*256]);
+// similarity transform P->Q: (x,y) -> (a x - b y + tx, b x + a y + ty)
+function simT(P,Q){const n=P.length;let px=0,py=0,qx=0,qy=0;for(let i=0;i<n;i++){px+=P[i][0];py+=P[i][1];qx+=Q[i][0];qy+=Q[i][1]}px/=n;py/=n;qx/=n;qy/=n;
+ let a=0,b=0,d=0;for(let i=0;i<n;i++){const x=P[i][0]-px,y=P[i][1]-py,u=Q[i][0]-qx,v=Q[i][1]-qy;a+=x*u+y*v;b+=x*v-y*u;d+=x*x+y*y}a/=d||1;b/=d||1;return{a,b,tx:qx-(a*px-b*py),ty:qy-(b*px+a*py)}}
+function invT(t){const s=t.a*t.a+t.b*t.b,a=t.a/s,b=-t.b/s;return{a,b,tx:-(a*t.tx-b*t.ty),ty:-(b*t.tx+a*t.ty)}}
+const apT=(t,x,y)=>[t.a*x-t.b*y+t.tx,t.b*x+t.a*y+t.ty];
+function face5(F,K){const m=(i,j)=>[(F[i].x+F[j].x)/2*K,(F[i].y+F[j].y)/2*K];let e1=m(33,133),e2=m(362,263),m1=[F[61].x*K,F[61].y*K],m2=[F[291].x*K,F[291].y*K];
+ if(e1[0]>e2[0]){[e1,e2]=[e2,e1];[m1,m2]=[m2,m1]}return[e1,e2,[F[1].x*K,F[1].y*K],m1,m2]}
+function noiseEst(d,W,H){const cw=Math.min(W,640),ch=Math.min(H,640),x0=(W-cw)>>1,y0=(H-ch)>>1,n=cw*ch,Y=new Float32Array(n);
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=((y0+y)*W+x0+x)*4;Y[y*cw+x]=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255}
+ const b=bxBlur(Y,cw,ch,1),b3=bxBlur(Y,cw,ch,3),v=[];for(let i=0;i<n;i+=3){if(Math.abs(b[i]-b3[i])<.012)v.push(Math.abs(Y[i]-b[i]))}if(v.length<50)return .01;v.sort((p,q)=>p-q);return v[v.length>>1]*1.48}
+// close-ups where the person finder sees no body: search for a face directly
+async function faceFallback(L){const m=await faceModel(),w=L.work.width,h=L.work.height,K=(L.img.naturalWidth||L.img.width)/w;let best=null;
+ for(const[cx,cy,sz]of[[w/2,h/2,Math.min(w,h)*.9],[w/2,h*.45,Math.min(w,h)*.6],[w/2,h/2,Math.max(w,h)]]){let c={x:cx,y:cy},size=sz,a=0,r=null;for(let it=0;it<3;it++){r=await meshAt(m,L.img,K,c,size,a);const b=meshBox(r.pts);c=b.c;size=b.size;a=b.a}if(!best||r.flag>best.flag)best=r;if(best.flag>.85)break}
+ return best&&best.flag>.5?best.pts:null}
+const shScore=sh=>Math.round(Math.max(0,Math.min(100,(sh-.12)/.3*100)));
+function srcPixels(L){const W=L.img.naturalWidth||L.img.width,H=L.img.naturalHeight||L.img.height,c=mkC(W,H),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(L.img,0,0);return{c,W,H,d:g.getImageData(0,0,W,H).data}}
+function cropRGBA(c,x,y,w,h,max){x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.max(4,Math.min(c.width-x,Math.round(w)));h=Math.max(4,Math.min(c.height-y,Math.round(h)));const k=Math.min(1,max/Math.max(w,h)),cw=Math.max(4,Math.round(w*k)),ch=Math.max(4,Math.round(h*k)),o=mkC(cw,ch),g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,x,y,w,h,0,0,cw,ch);return{d:g.getImageData(0,0,cw,ch).data,w:cw,h:ch,c:o}}
+// panel progress
+function hrProg(f,t){const b=$('#hrBusy');if(f==null){b.style.display='none';return}b.style.display='flex';if(t)$('#hrBusyT').textContent=t;$('#hrBar').style.width=Math.round(f*100)+'%'}
+let hrA=null,hrRun=false;
+function hrOut(W,H){const long=Math.max(W,H),sc=long<1200?Math.min(2,2400/long):1;return[Math.round(W*sc),Math.round(H*sc),sc]}
+async function hrAnalyze(force){const L=layers[sel];if(!pv||!L||L.text||L.vis===0){$('#hrSum').textContent='Select a photo layer';$('#hrList').innerHTML='';$('#hrGo').disabled=true;return null}
+ if(!force&&hrA&&hrA.L===L&&hrA.img===L.img){hrRender();return hrA}
+ $('#hrGo').disabled=true;$('#hrList').innerHTML='';$('#hrSum').textContent='Analyzing photo…';hrProg(.03,'Reading photo');await new Promise(r=>setTimeout(r,30));
+ try{const S=srcPixels(L),sh=sharpness(S.d,S.W,S.H),nz=noiseEst(S.d,S.W,S.H),[OW,OH]=hrOut(S.W,S.H);
+  hrProg(.12,'Loading person finder');const t0=setInterval(()=>{const w=parseFloat($('#hrBar').style.width)||0;if(w<40)hrProg((w+3)/100)},250);try{await poseModel()}finally{clearInterval(t0)}
+  hrProg(.42,'Finding people');await new Promise(r=>setTimeout(r,0));let ppl=await detectPeople(L);const K=S.W/L.work.width,out=[];if(!ppl.length){hrProg(.44,'Looking for a close-up face');try{const F=await faceFallback(L);if(F){const xs=F.map(p=>p.x),ys=F.map(p=>p.y);ppl=[{kp:[],face:F,box:{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)},score:1,id:0}]}}catch(e){console.warn('face fallback',e)}}
+  for(let i=0;i<ppl.length;i++){const P=ppl[i];hrProg(.45+.5*i/Math.max(1,ppl.length),'Mapping face '+(i+1)+' of '+ppl.length);await new Promise(r=>setTimeout(r,0));
+   let F=null;try{F=await detectFace(L,P)}catch(e){console.warn('face',e)}const it={P,on:true,notes:[]};
+   if(F){const p5=face5(F,K),ed=Math.hypot(p5[1][0]-p5[0][0],p5[1][1]-p5[0][1]),cx=(p5[0][0]+p5[1][0]+p5[3][0]+p5[4][0])/4,cy=(p5[0][1]+p5[1][1]+p5[3][1]+p5[4][1])/4,fs=ed*2.4;
+    const cr=cropRGBA(S.c,cx-fs/2,cy-fs/2,fs,fs,400),fsh=sharpness(cr.d,cr.w,cr.h),fnz=noiseEst(cr.d,cr.w,cr.h);let lum=0;for(let j=0;j<cr.d.length;j+=4)lum+=.299*cr.d[j]+.587*cr.d[j+1]+.114*cr.d[j+2];lum/=cr.d.length/4*255;
+    Object.assign(it,{p5,ed,score:shScore(fsh),fnz,lum,thumb:cropRGBA(S.c,cx-fs*.55,cy-fs*.6,fs*1.1,fs*1.1,96).c});
+    const sc=it.score,edO=ed*OW/S.W;
+    if(sc<40)it.notes.push('Blurry face: re-render eyes, brows, lips and skin');else if(sc<70)it.notes.push('Soft details: sharpen eyes, lashes and brows');else it.notes.push('Face already sharp: light refine');
+    if(ed<45)it.notes.push('Small face ('+Math.round(ed*2.4)+' px): restore, then upscale');
+    if(fnz>.016)it.notes.push('Grainy skin: clean noise, keep texture');
+    if(lum<.3)it.notes.push('Low light: pull detail out of shadows');
+    if(edO>150&&sc>=70)it.notes.push('High-res face: keeps your own detail');}
+   else{const b=P.box,bw=(b.x1-b.x0)*K,bh=(b.y1-b.y0)*K;Object.assign(it,{p5:null,score:null,thumb:cropRGBA(S.c,b.x0*K,b.y0*K,bw,bh,96).c});it.notes.push('Face not clear: body sharpening only')}
+   it.notes.push('Hair and outline: refine edges');out.push(it)}
+  hrA={L,img:L.img,W:S.W,H:S.H,OW,OH,sh,nz,score:shScore(sh),people:out};hrProg(1,'Done');setTimeout(()=>hrProg(null),250);hrRender();return hrA}
+ catch(e){console.warn('hires analyze',e);hrProg(null);$('#hrSum').textContent='Could not analyze here: '+((e&&e.message)||'error');$('#hrGo').disabled=false;hrA=null;return null}}
+function hrRender(){if(!hrA)return;const a=hrA,blur=a.score<40?'blurry':a.score<70?'a bit soft':'sharp';
+ $('#hrSum').innerHTML=`<b>${a.W} × ${a.H}</b> → <b>${a.OW} × ${a.OH}</b> px<br>Photo sharpness ${a.score}/100 (${blur})${a.nz>.016?' · grainy':''} · ${a.people.length?a.people.length+' '+(a.people.length>1?'people':'person'):'no people found, whole photo gets sharpened'}`;
+ $('#hrList').innerHTML=a.people.map((it,n)=>`<label class="hrp"><input type="checkbox" data-n="${n}"${it.on?' checked':''}><span class="hrth"></span><span class="hrtx"><b>Person ${n+1}${it.score!=null?` <i class="hrsc ${it.score<40?'lo':it.score<70?'md':'hi'}">${it.score}/100</i>`:''}</b>${it.notes.map(t=>`<span>${esc(t)}</span>`).join('')}</span></label>`).join('');
+ $('#hrList').querySelectorAll('.hrp').forEach((el,n)=>{const t=a.people[n].thumb;if(t){t.className='';el.querySelector('.hrth').appendChild(t)}el.querySelector('input').addEventListener('change',e=>{a.people[n].on=e.target.checked})});
+ $('#hrGo').disabled=false}
+// face: align to the model's template, restore, warp back, keep the restored structure and the photo's own finest detail
+let hrMask256=null;
+function hrFaceMask(){if(hrMask256)return hrMask256;const N=256,m=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x-128)/86,v=(y-126)/104;m[y*N+x]=u*u+v*v<=1?1:0}
+ const b=gaussF(m,N,N,9),c=mkC(N,N),id=new ImageData(N,N);for(let i=0;i<N*N;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=b[i]*255}c.getContext('2d').putImageData(id,0,0);return hrMask256=c}
+async function gpenRun(srcC,p5){let t=simT(p5,FFHQ5),S=srcC;const z=Math.hypot(t.a,t.b);
+ if(z<.7){const cs=[[0,0],[256,0],[0,256],[256,256]].map(p=>apT(invT(t),p[0],p[1])),bx=Math.max(0,Math.floor(Math.min(...cs.map(p=>p[0])))-4),by=Math.max(0,Math.floor(Math.min(...cs.map(p=>p[1])))-4),
+   ex=Math.min(srcC.width,Math.ceil(Math.max(...cs.map(p=>p[0])))+4),ey=Math.min(srcC.height,Math.ceil(Math.max(...cs.map(p=>p[1])))+4),rw=Math.max(4,Math.round((ex-bx)*z)),rh=Math.max(4,Math.round((ey-by)*z));
+  S=mkC(rw,rh);const sg=S.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(srcC,bx,by,ex-bx,ey-by,0,0,rw,rh);const kx=rw/(ex-bx);t={a:t.a/kx,b:t.b/kx,tx:t.a*bx-t.b*by+t.tx,ty:t.b*bx+t.a*by+t.ty}}
+ const c=mkC(256,256),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#808080';g.fillRect(0,0,256,256);g.imageSmoothingQuality='high';g.setTransform(t.a,t.b,-t.b,t.a,t.tx,t.ty);g.drawImage(S,0,0);g.setTransform(1,0,0,1,0,0);
+ const px=g.getImageData(0,0,256,256).data,N=65536,inp=new Float32Array(3*N);for(let i=0;i<N;i++){inp[i]=px[i*4]/127.5-1;inp[N+i]=px[i*4+1]/127.5-1;inp[2*N+i]=px[i*4+2]/127.5-1}
+ const sess=await loadGpen(),r=await sess.run({input:new ort.Tensor('float32',inp,[1,3,256,256])}),o=(r.output||r[sess.outputNames[0]]).data,od=new ImageData(256,256);
+ for(let i=0;i<N;i++){od.data[i*4]=(o[i]+1)*127.5;od.data[i*4+1]=(o[N+i]+1)*127.5;od.data[i*4+2]=(o[2*N+i]+1)*127.5;od.data[i*4+3]=255}const oc=mkC(256,256);oc.getContext('2d').putImageData(od,0,0);return oc}
+function hrPasteFace(d,OW,OH,res,p5,s,str,fm){const P=p5.map(p=>[p[0]*s,p[1]*s]),ti=invT(simT(P,FFHQ5)),cs=[[0,0],[256,0],[0,256],[256,256]].map(p=>apT(ti,p[0],p[1]));
+ const x0=Math.max(0,Math.floor(Math.min(...cs.map(p=>p[0])))),y0=Math.max(0,Math.floor(Math.min(...cs.map(p=>p[1])))),x1=Math.min(OW,Math.ceil(Math.max(...cs.map(p=>p[0])))),y1=Math.min(OH,Math.ceil(Math.max(...cs.map(p=>p[1])))),RW=x1-x0,RH=y1-y0;if(RW<8||RH<8)return;
+ const U=new ImageData(RW,RH);for(let y=0;y<RH;y++)U.data.set(d.subarray(((y0+y)*OW+x0)*4,((y0+y)*OW+x1)*4),y*RW*4);
+ const rc=mkC(RW,RH),rg=rc.getContext('2d',{willReadFrequently:true});rg.putImageData(U,0,0);rg.imageSmoothingQuality='high';rg.setTransform(ti.a,ti.b,-ti.b,ti.a,ti.tx-x0,ti.ty-y0);rg.drawImage(res,0,0);rg.setTransform(1,0,0,1,0,0);const G=rg.getImageData(0,0,RW,RH).data;
+ const mc=mkC(RW,RH),mg=mc.getContext('2d',{willReadFrequently:true});mg.imageSmoothingQuality='high';mg.setTransform(ti.a,ti.b,-ti.b,ti.a,ti.tx-x0,ti.ty-y0);mg.drawImage(hrFaceMask(),0,0);const MD=mg.getImageData(0,0,RW,RH).data;
+ const n=RW*RH,m=new Float32Array(n);for(let i=0;i<n;i++)m[i]=MD[i*4+3]/255;
+ const ed=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),sig=.6*ed/63,R=Math.max(4,ed/16);
+ for(let c=0;c<3;c++){const u=new Float32Array(n),gg=new Float32Array(n);for(let i=0;i<n;i++){u[i]=U.data[i*4+c];gg[i]=G[i*4+c]}
+  let f;if(sig>.6){const gl=gaussF(gg,RW,RH,sig),ul=gaussF(u,RW,RH,sig);f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=gl[i]+(u[i]-ul[i])}else f=gg;
+  const a=gaussF(u,RW,RH,R),b=gaussF(f,RW,RH,R);
+  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const i=y*RW+x,w=m[i]*str;if(w<=0)continue;const v=f[i]+a[i]-b[i];d[((y0+y)*OW+x0+x)*4+c]=u[i]+(v-u[i])*w}}
+ if(fm)for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const j=(y0+y)*OW+x0+x;fm[j]=Math.max(fm[j],m[y*RW+x])}}
+// subject: two-scale edge sharpening; the finest band is soft-thresholded so grain is not amplified; faces (already restored) are skipped
+function crispSubject(d,W,H,amt,m,fm,s,nz){const n=W*H,Y=new Float32Array(n);for(let i=0;i<n;i++)Y[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;
+ const b1=gaussF(Y,W,H,.7*s),b2=gaussF(Y,W,H,2*s),tau=nz*1.3;
+ for(let i=0;i<n;i++){let w=m?.22+.78*m[i]:.6;if(fm)w*=1-.85*fm[i];if(w<=.01)continue;let e1=Y[i]-b1[i];const ae=Math.abs(e1);e1=ae<=tau?0:(e1>0?ae-tau:tau-ae);
+  let dv=amt*w*(1.15*e1+.75*(b1[i]-b2[i]));dv=Math.max(-.11,Math.min(.11,dv))*255;d[i*4]+=dv;d[i*4+1]+=dv;d[i*4+2]+=dv}}
+function viewSize(){const b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height)||1,dpr=Math.min(2,devicePixelRatio||1),s=Math.min(2048/Math.max(cv.width,cv.height),k*dpr);return[Math.max(1,Math.round(cv.width*s)),Math.max(1,Math.round(cv.height*s))]}
+function composeView(){const[w,h]=viewSize(),c=mkC(w,h);c.getContext('2d').putImageData(compose(crop,w,h,true),0,0);return c}
+function growProject(k){const nFW=Math.min(8000,Math.round(FW*k)),kk=nFW/FW;if(kk<=1.001)return;FW=nFW;FH=Math.round(FH*kk);if(layers.some(L=>L.text))return;
+ const lim=innerWidth<700?1200:1600,s=Math.min(1,lim/Math.max(FW,FH)),nw=Math.max(1,Math.round(FW*s)),nh=Math.max(1,Math.round(FH*s)),kp=nw/pv.width;if(Math.abs(kp-1)<.002)return;
+ pv={width:nw,height:nh};crop={x:crop.x*kp,y:crop.y*kp,w:crop.w*kp,h:crop.h*kp};layers.forEach(L=>{L.x*=kp;L.y*=kp;L.w*=kp;L.h*=kp});view={s:1,x:0,y:0};applyView()}
+async function runHiRes(){if(!pv||hrRun)return;let L=layers[sel];if(!L||L.text){$('#status').textContent='Select a photo layer';return}if(tMode)endT(true);
+ if(!hrA||hrA.L!==L||hrA.img!==L.img){if(!await hrAnalyze(true))return}
+ hrRun=true;busy(true);$('#hrGo').disabled=true;const a=hrA,str=(+$('#hrFace').value)/100,amt=(+$('#hrSharp').value)/100*(a.score<40?1.5:a.score<70?1.2:.9);
+ try{hrProg(.02,'Preparing');await new Promise(r=>setTimeout(r,30));const before=composeView(),S=srcPixels(L),{W,H}=S,[OW,OH,sc]=hrOut(W,H),s=OW/W;
+  let d=(OW===W&&OH===H)?new Uint8ClampedArray(S.d):resizeRGBA(S.d,W,H,OW,OH);d=d instanceof Uint8ClampedArray?d:new Uint8ClampedArray(d);
+  const nr=Math.max(0,Math.min(.7,(a.nz-.008)/.025));if(nr>.04){hrProg(.06,'Cleaning noise');await new Promise(r=>setTimeout(r,0));cleanFinish(d,OW,OH,nr,0)}
+  const fm=new Float32Array(OW*OH),faces=a.people.filter(it=>it.on&&it.p5);
+  if(faces.length&&str>0){hrProg(.1,'Loading face model');const t0=setInterval(()=>{const w=parseFloat($('#hrBar').style.width)||0;if(w<30)hrProg((w+1)/100)},300);try{await loadGpen()}finally{clearInterval(t0)}
+   for(let i=0;i<faces.length;i++){hrProg(.32+.38*i/faces.length,'Re-rendering face '+(i+1)+' of '+faces.length);await new Promise(r=>setTimeout(r,0));
+    const res=await gpenRun(S.c,faces[i].p5);hrPasteFace(d,OW,OH,res,faces[i].p5,s,str,fm)}}
+  hrProg(.72,'Finding the subject');await new Promise(r=>setTimeout(r,0));let m=null;if(a.people.some(it=>it.on)){try{m=await subjectMask(d,OW,OH,true)}catch(e){console.warn('subject',e)}}
+  hrProg(.88,'Sharpening details');await new Promise(r=>setTimeout(r,0));if(amt>0)crispSubject(d,OW,OH,amt,m,fm,s,a.nz/Math.sqrt(s));
+  hrProg(.95,'Finishing');const out=mkC(OW,OH);out.getContext('2d').putImageData(new ImageData(d,OW,OH),0,0);
   Object.defineProperties(out,{naturalWidth:{get(){return this.width},configurable:true},naturalHeight:{get(){return this.height},configurable:true}});
-  L.img=out;redrawWork(L);fast=null;fastT=null;compDirty=true;render();commit();$('#status').textContent='Hi-res done ('+OW+' × '+OH+')';showCompare(before)}
- catch(e){console.warn('hires',e);$('#status').textContent='Hi-res could not run here: '+((e&&e.message)||'not enough memory')}
- finally{setTimeout(()=>xprog(null),300);busy(false);hiBusy=false}}
-// before/after slider over the canvas
-let cmpSplit=.5,cmpBefore=null;
+  const canGrow=!L.patches.length&&!L.warps.length;L.img=out;
+  if(canGrow&&s>1){const lim=1600,k=Math.min(1,lim/Math.max(OW,OH)),nw=Math.max(1,Math.round(OW*k)),nh=Math.max(1,Math.round(OH*k)),kc=nw/L.work.width;
+   resizeWork(L,nw,nh);L.cr={x:L.cr.x*kc,y:L.cr.y*kc,w:L.cr.w*kc,h:L.cr.h*kc};const full=layers.length===1||(Math.abs(L.w-pv.width)<2&&Math.abs(L.h-pv.height)<2);if(full)growProject(s)}
+  redrawWork(L);L.people=null;fast=null;fastT=null;compDirty=true;render();commit();
+  const after=composeView();$('#status').textContent='Hi-res done ('+OW+' × '+OH+')';hrA=null;$('#hrSum').innerHTML='<b>Hi-res done</b> · '+OW+' × '+OH+' px. Drag the slider on the canvas to compare.';$('#hrList').innerHTML='';
+  hrProg(1,'Done');showCompare(before,after)}
+ catch(e){console.warn('hires',e);$('#status').textContent='Hi-res could not run here: '+((e&&e.message)||'not enough memory');$('#hrSum').textContent='Hi-res could not run: '+((e&&e.message)||'not enough memory')}
+ finally{setTimeout(()=>hrProg(null),400);busy(false);hrRun=false;$('#hrGo').disabled=false}}
+// before/after slider over the canvas (both sides rendered at screen resolution from the full-size pictures)
+let cmpSplit=.5,cmpBefore=null,cmpAfter=null;
 function placeCompare(){const ov=$('#cmpov');if(ov.hidden||!cmpBefore)return;const sr=stage.getBoundingClientRect(),b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height),dw=cv.width*k,dh=cv.height*k;Object.assign(ov.style,{left:b.left-sr.left+(b.width-dw)/2+'px',top:b.top-sr.top+(b.height-dh)/2+'px',width:dw+'px',height:dh+'px'});
- const c=$('#cmpc');if(c.width!==cmpBefore.width||c.height!==cmpBefore.height){c.width=cmpBefore.width;c.height=cmpBefore.height}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const w=Math.round(c.width*cmpSplit);
- if(w>0){const t=mkC(cmpBefore.width,cmpBefore.height);t.getContext('2d').putImageData(cmpBefore,0,0);g.drawImage(t,0,0,w,c.height,0,0,w,c.height)}$('#cmpline').style.left=cmpSplit*100+'%'}
-function showCompare(before){cmpBefore=before;cmpSplit=.5;$('#cmpov').hidden=false;$('#cmpDone').hidden=false;placeCompare()}
-function hideCompare(){$('#cmpov').hidden=true;$('#cmpDone').hidden=true;cmpBefore=null}
+ const c=$('#cmpc');if(c.width!==cmpAfter.width||c.height!==cmpAfter.height){c.width=cmpAfter.width;c.height=cmpAfter.height}const g=c.getContext('2d');g.imageSmoothingQuality='high';g.clearRect(0,0,c.width,c.height);const w=Math.round(c.width*cmpSplit);
+ g.drawImage(cmpAfter,0,0);if(w>0)g.drawImage(cmpBefore,0,0,cmpBefore.width*cmpSplit,cmpBefore.height,0,0,w,c.height);$('#cmpline').style.left=cmpSplit*100+'%'}
+function showCompare(before,after){cmpBefore=before;cmpAfter=after;cmpSplit=.5;$('#cmpov').hidden=false;$('#cmpDone').hidden=false;placeCompare()}
+function hideCompare(){$('#cmpov').hidden=true;$('#cmpDone').hidden=true;cmpBefore=null;cmpAfter=null}
 $('#cmpDone').addEventListener('click',hideCompare);
+$('#hrGo').addEventListener('click',runHiRes);$('#hrRe').addEventListener('click',()=>{if(!hrRun)hrAnalyze(true)});['hrFace','hrSharp'].forEach(k=>$('#'+k).addEventListener('input',()=>$('#'+k+'O').textContent=$('#'+k).value));
 (function(){const ov=$('#cmpov');let dr=false;const mv=e=>{const b=ov.getBoundingClientRect();cmpSplit=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));placeCompare()};
  ov.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dr=true;try{ov.setPointerCapture(e.pointerId)}catch(_){}mv(e)});ov.addEventListener('pointermove',e=>{if(dr)mv(e)});['pointerup','pointercancel'].forEach(t=>ov.addEventListener(t,()=>{dr=false}));
  new ResizeObserver(()=>placeCompare()).observe(stage)})();
