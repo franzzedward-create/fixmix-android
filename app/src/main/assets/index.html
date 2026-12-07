@@ -1251,7 +1251,7 @@ function b64u8(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<b
 let ortP=null,gpenP=null;
 function loadOrt(){return ortP||(ortP=(async()=>{
  if(ORT_LOCAL){await loadScript('ort.wasm.min.js',()=>window.ort);await loadScript('ort-glue.js',()=>window.__ortMjs);await loadScript('ort-bin.js',()=>window.__ortWasm);
-  ort.env.wasm.wasmPaths={mjs:URL.createObjectURL(new Blob([window.__ortMjs],{type:'text/javascript'})),wasm:URL.createObjectURL(new Blob([b64u8(window.__ortWasm)],{type:'application/wasm'}))};window.__ortWasm=null}
+  const wb=b64u8(window.__ortWasm);ort.env.wasm.wasmPaths={mjs:URL.createObjectURL(new Blob([window.__ortMjs.split('import.meta.url').join(JSON.stringify(location.href))],{type:'text/javascript'})),wasm:URL.createObjectURL(new Blob([wb],{type:'application/wasm'}))};ort.env.wasm.wasmBinary=wb;window.__ortWasm=null}
  else{await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js',()=>window.ort);ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'}
  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false})().catch(e=>{ortP=null;throw e}))}
 // face restoration model (GPEN-BFR-256, weights stored 8-bit): re-renders a blurry or tiny face as a clean, sharp one, on the device
