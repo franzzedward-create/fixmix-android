@@ -728,11 +728,12 @@ function compose(R,ow,oh,full,op={}){const c=mkC(ow,oh),g=c.getContext('2d',{wil
 let pat=null;
 // portrait background blur: project-wide, subject found by the outline model on the current picture
 let rawC=null,rawT=0;
+const wsnap=L=>L.warps.map(q=>q.bt?{...q,p:JSON.parse(JSON.stringify(q.p))}:q);
 let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null,pDrag=false,pDragT=0,pLo=null;
 function pDragging(){pDrag=true;clearTimeout(pDragT);pDragT=setTimeout(()=>{pDrag=false;if(!raf)raf=requestAnimationFrame(render)},220)}
-const pKey=S=>JSON.stringify([S.width,S.height,crop,layers.map(L=>[Math.round(L.x),Math.round(L.y),Math.round(L.w),Math.round(L.h),L.vis,L.warps.length,(L.patches||[]).length,L.gver])]);
+const pKey=S=>JSON.stringify([S.width,S.height,crop,layers.map(L=>[Math.round(L.x),Math.round(L.y),Math.round(L.w),Math.round(L.h),L.vis,L.warps.filter(q=>!q.bt).map(q=>Math.round((q.amt||0)*100)).join(),(L.patches||[]).length,L.img&&(L.img.naturalWidth||L.img.width)])]);
 async function ensurePMask(S){const k=pKey(S);if(pmaskKey===k||pmaskBusy)return;pmaskBusy=true;try{const m=await subjectMask(S.data,S.width,S.height,true);pmask=m;pmaskKey=k;pbCache=null;if(!m)$('#status').textContent='No person found for portrait blur'}catch(e){console.warn('portrait',e)}finally{pmaskBusy=false}if(!raf)raf=requestAnimationFrame(render)}
-function portraitPreview(comp){const k=pKey(comp);if(pmaskKey!==k){setTimeout(()=>ensurePMask(comp),pmaskKey?250:0);return pbCache&&pbCache.w===comp.width&&pbCache.h===comp.height?pbCache.img:comp}if(!pmask)return comp;
+function portraitPreview(comp){const k=pKey(comp);if(pmaskKey!==k){setTimeout(()=>ensurePMask(comp),pmaskKey?250:0);if(!(pmask&&pmask.length===comp.width*comp.height))return comp}if(!pmask)return comp;
  const v=pblur+'|'+pstudio;
  // while a slider is moving: run the effect on a small copy (fast) and stretch it; full quality right after the slider stops
  if(pDrag&&Math.max(comp.width,comp.height)>640){if(pbCache&&pbCache.src===comp&&pbCache.v===v)return pbCache.img;
@@ -755,7 +756,7 @@ function render(){raf=0;if(!pv)return;
  else{ocx.putImageData(S,0,0);hist(S.data)}
  if(!pat){const c=mkC(16,16),g=c.getContext('2d');g.fillStyle='#cfcfcf';g.fillRect(0,0,16,16);g.fillStyle='#fff';g.fillRect(0,0,8,8);g.fillRect(8,8,8,8);pat=cx.createPattern(c,'repeat')}
  cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(oc,0,0);
- if(cropMode)placeCrop();placeT();if(!$('#pane-body').hidden)placeMarkers();if(patchOn)patchAfterRender();
+ if(cropMode)placeCrop();placeT();if(!$('#pane-body').hidden)placeMarkers();if(patchOn)patchAfterRender();if(bperson&&bperson.L){try{bperson.L._wsnap=wsnap(bperson.L)}catch(e){}}
  if(!showOrig&&!cropMode&&(!rawC||rawC.src!==comp)){clearTimeout(rawT);const c0=comp,R0={...R};rawT=setTimeout(()=>{if(comp===c0&&!showOrig&&(!rawC||rawC.src!==comp))rawC={src:comp,img:compose(R0,c0.width,c0.height,false,{raw:true})}},700)}}
 const queue=(g=true)=>{if(g){const L=layers[sel];if(L)touchL(L);compDirty=true;fast=null;fastT=null}if(!raf)raf=requestAnimationFrame(render)};
 const recomp=()=>{fast=null;fastT=null;compDirty=true;queue(false)};
@@ -1634,7 +1635,7 @@ function renderBeauty(){const on=!!bperson,o=on?btOp(false):null,p=o?o.p:{};
  $('#bret').innerHTML=RET.map(([k,lab])=>{const v=Math.round((typeof p[k]==='number'?p[k]:0)*100);return`<div class="row"><label for="bt-${k}">${lab}</label><input type="range" id="bt-${k}" data-k="${k}" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>`}).join('');
  $('#bmkup').innerHTML=MKUP.map(([k,lab])=>{const a=Array.isArray(p[k])?p[k]:[0,0],v=Math.round(a[0]*100);return`<div class="mkrow"><div class="row"><label for="bt-${k}">${lab}<button class="eyeb" data-eye="${k}" aria-label="Hold to see without ${lab}" title="Hold to compare" ${on&&v>0?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label><input type="range" id="bt-${k}" data-k="${k}" data-mk="1" min="0" max="100" value="${v}" ${on?'':'disabled'}><output>${v}</output></div>
   <div class="row huerow"><label for="hu-${k}">Color</label><input type="range" class="hue" id="hu-${k}" data-hk="${k}" min="0" max="1000" value="${Math.round((typeof a[2]==='number'?a[2]:(a[1]||0)/Math.max(1,MKC[k].length-1))*1000)}" style="--rg:${rampCss(k)}" aria-label="${lab} color" ${on?'':'disabled'}><span class="hueo" style="background:rgb(${mkCol(k,typeof a[2]==='number'?a:[0,0,(a[1]||0)/Math.max(1,MKC[k].length-1)]).map(x=>Math.round(x*255)).join(',')})"></span></div></div>`}).join('')}
-const btLive=o=>{o.amt=btAny(o)?1:0;bodyLive(bperson.L)};
+const btLive=o=>{o.amt=btAny(o)?1:0;bodyLive(bperson.L,'bt')};
 // hold an eye: show the photo with only that makeup item taken away (or all makeup), exactly as it looks now otherwise.
 // The "without" picture is built once and kept, so holding is instant; it is drawn on a layer over the canvas.
 let eyeHold=null,eyeCache={comp:null,pj:'',m:new Map()},eyeT=0;
@@ -1677,13 +1678,24 @@ $('#pBlur').addEventListener('change',()=>commit());
 $('#pStudio').addEventListener('input',e=>{pDragging();pstudio=+e.target.value/100;$('#pStudioO').textContent=e.target.value;if(pstudio>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
 $('#pStudio').addEventListener('change',()=>commit());
 $('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;bpart=b.dataset.p;syncBodyUI()});
-function prepBody(L,mode){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,key=JSON.stringify(L.col)+'|'+L.patches.length+'|'+w;
+function prepBody(L,mode){let fresh=false;if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render();fresh=true}const w=L.work.width,h=L.work.height,key=JSON.stringify(L.col)+'|'+L.patches.length+'|'+w;
  if(L._pk!==key){const base=editedPixels(L,false),G0=new Uint8ClampedArray(w*h*4);gradeL(L,base,G0,w,h,true);L._pk=key;L._G0=G0;L._btc=new Map()}
- let G=L._G0;const bts=L.warps.filter(q=>q.bt&&q.amt);if(mode==='geo'&&bts.length)G=applyWarps(G.slice(),w,h,bts,1,L,L._btc);bfast={L,G,mode,btc:L._btc,c:mkC(w,h),B:gradeTo(curR(),{skip:L})}}
-function bodyFrame(){braf=0;const F=bfast;if(!F)return;const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,F.mode==='geo'?L.warps.filter(q=>!q.bt):L.warps,1,L,F.btc),g=F.c.getContext('2d');
+ let G=L._G0;const bts=L.warps.filter(q=>q.bt&&q.amt);if(mode==='geo'&&bts.length)G=applyWarps(G.slice(),w,h,bts,1,L,L._btc);bfast={L,G,mode,btc:L._btc,c:mkC(w,h),B:gradeTo(curR(),{skip:L})};if(mode==='bt'){bfast.w0=(!fresh&&L._wsnap)||wsnap(L);try{bfast.bt=btLiveSetup(bfast)}catch(e){console.warn('bt live',e);bfast.bt=null}if(!bfast.bt)bfast.mode='all'}}
+function btLiveSetup(F){const L=F.L,P=bperson&&bperson.P;if(!P||!P.face||!F.c)return null;const fx=P.face.map(p=>p.x),fy=P.face.map(p=>p.y),x0=Math.min(...fx),x1=Math.max(...fx),y0=Math.min(...fy),y1=Math.max(...fy),m=(x1-x0)*.35;
+ const w=L.work.width,h=L.work.height,mk=mkC(w,h),mg=mk.getContext('2d');mg.fillStyle='#fff';mg.fillRect(Math.max(0,x0-m),Math.max(0,y0-m),Math.min(w,x1+m)-Math.max(0,x0-m),Math.min(h,y1+m)-Math.max(0,y0-m));
+ const W=cv.width,H=cv.height,R=curR(),s=W/R.w,t=mkC(W,H),tg=t.getContext('2d',{willReadFrequently:true});dl(tg,L,mk,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);const a=tg.getImageData(0,0,W,H).data;
+ let bx0=W,by0=H,bx1=-1,by1=-1;for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(a[(y*W+x)*4+3]>0){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}if(bx1<0)return null;
+ bx0=Math.max(0,bx0-2);by0=Math.max(0,by0-2);bx1=Math.min(W,bx1+3);by1=Math.min(H,by1+3);const bw=bx1-bx0,bh=by1-by0;
+ const S0=cx.getImageData(bx0,by0,bw,bh),off=mkC(W,H),og=off.getContext('2d',{willReadFrequently:true});return{bx0,by0,bw,bh,S0,off,og,A0:null}}
+function btFrameDraw(F,px){const L=F.L,w=L.work.width,h=L.work.height,g=F.c.getContext('2d');g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
+ const T=F.bt,W=cv.width,R=curR(),s=W/R.w,og=T.og;og.clearRect(T.bx0,T.by0,T.bw,T.bh);og.drawImage(F.B,0,0);og.globalAlpha=L.op;dl(og,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);og.globalAlpha=1;return og.getImageData(T.bx0,T.by0,T.bw,T.bh).data}
+function bodyFrame(){braf=0;const F=bfast;if(!F)return;
+ if(F.mode==='bt'&&F.bt){const L=F.L,w=L.work.width,h=L.work.height,T=F.bt;if(!T.A0)T.A0=btFrameDraw(F,applyWarps(F.G.slice(),w,h,F.w0,1,L,F.btc));
+  const A1=btFrameDraw(F,applyWarps(F.G.slice(),w,h,L.warps,1,L,F.btc)),s0=T.S0.data,a0=T.A0,o=new ImageData(T.bw,T.bh),q=o.data;
+  for(let i=0;i<q.length;i+=4){q[i]=s0[i]+A1[i]-a0[i];q[i+1]=s0[i+1]+A1[i+1]-a0[i+1];q[i+2]=s0[i+2]+A1[i+2]-a0[i+2];q[i+3]=255}cx.putImageData(o,T.bx0,T.by0);return}const L=F.L,w=L.work.width,h=L.work.height,px=bnone?F.G.slice():applyWarps(F.G.slice(),w,h,F.mode==='geo'?L.warps.filter(q=>!q.bt):L.warps,1,L,F.btc),g=F.c.getContext('2d');
  g.globalCompositeOperation='source-over';g.putImageData(new ImageData(px,w,h),0,0);g.globalCompositeOperation='destination-out';g.drawImage(L.mask,0,0);g.globalCompositeOperation='source-over';
  const W=cv.width,H=cv.height,R=curR(),s=W/R.w;cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(F.B,0,0);cx.globalAlpha=L.op;dl(cx,L,F.c,(L.x-R.x)*s,(L.y-R.y)*s,L.w*s,L.h*s);cx.globalAlpha=1}
-function bodyLive(L,mode){mode=mode||'all';if(!bfast||bfast.L!==L||bfast.mode!==mode)prepBody(L,mode);if(!braf)braf=requestAnimationFrame(bodyFrame)}
+function bodyLive(L,mode){mode=mode||'all';if(!bfast||bfast.L!==L||(bfast.mode!==mode&&!(mode==='bt'&&bfast.mode==='all'&&bfast.btTried)))prepBody(L,mode);if(mode==='bt'&&bfast)bfast.btTried=1;if(!braf)braf=requestAnimationFrame(bodyFrame)}
 $('#bReset').addEventListener('click',()=>{if(!bperson)return;const L=bperson.L;L.warps=L.warps.filter(q=>q.pid!==bperson.P.id);buildWW(L);updCache(L);bfast=null;recomp();syncBodyUI();commit()});
 function beforeOn(on){if(!bperson)return;bnone=on;$('#bBefore').classList.toggle('on',on);if(on)bodyLive(bperson.L);else{bfast=null;compDirty=true;queue(false)}}
 $('#bBefore').addEventListener('pointerdown',e=>{if($('#bBefore').disabled)return;e.preventDefault();try{$('#bBefore').setPointerCapture(e.pointerId)}catch(_){}beforeOn(true)});
