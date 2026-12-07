@@ -346,6 +346,7 @@ header #exp{margin-left:auto}
     <div class="pane" id="pane-body" role="tabpanel" hidden>
     <h2>Portrait</h2>
     <div class="row"><label for="pBlur">Background blur</label><input type="range" id="pBlur" min="0" max="100" value="0"><output id="pBlurO">0</output></div>
+    <div class="row"><label for="pStudio">Studio light</label><input type="range" id="pStudio" min="0" max="100" value="0"><output id="pStudioO">0</output></div>
     <h2>Person</h2>
     <div class="people" id="people"></div>
     <div class="busy" id="busy" role="status" aria-live="polite"><div class="busyrow"><span class="spin"></span><span id="busyT"></span></div><span class="bbar"><i id="busyBar"></i></span></div>
@@ -393,7 +394,7 @@ header #exp{margin-left:auto}
 </div>
 <div class="modal" id="expdlg" role="dialog" aria-modal="true" aria-labelledby="expH"><div class="expbox"><h3 id="expH">Export</h3>
   <button class="expopt" id="expStd"><b>Standard</b><span>Exactly as edited</span></button>
-  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>2K HD, AI-rebuilt sharpness and texture, pro grading and lighting</span></button>
+  <button class="expopt pri" id="expAI"><b>AI enhanced</b><span>2K HD, AI-rebuilt sharpness, pro grading and studio lighting</span></button>
   <button class="btn" id="expCancel">Cancel</button></div></div>
 <div class="modal" id="modal"><div><img id="mimg" alt="Graded photo"><p>Right-click or long-press the image to save it.</p><button class="btn" id="mclose">Close</button></div></div>
 
@@ -688,15 +689,15 @@ function compose(R,ow,oh,full,op={}){const c=mkC(ow,oh),g=c.getContext('2d',{wil
 
 let pat=null;
 // portrait background blur: project-wide, subject found by the outline model on the current picture
-let pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null;
+let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null;
 const pKey=S=>JSON.stringify([S.width,S.height,crop,layers.map(L=>[Math.round(L.x),Math.round(L.y),Math.round(L.w),Math.round(L.h),L.vis,L.warps.length,(L.patches||[]).length,L.gver])]);
 async function ensurePMask(S){const k=pKey(S);if(pmaskKey===k||pmaskBusy)return;pmaskBusy=true;try{const m=await subjectMask(S.data,S.width,S.height,true);pmask=m;pmaskKey=k;pbCache=null;if(!m)$('#status').textContent='No person found for portrait blur'}catch(e){console.warn('portrait',e)}finally{pmaskBusy=false}if(!raf)raf=requestAnimationFrame(render)}
 function portraitPreview(comp){const k=pKey(comp);if(pmaskKey!==k){setTimeout(()=>ensurePMask(comp),pmaskKey?250:0);return pbCache&&pbCache.w===comp.width&&pbCache.h===comp.height?pbCache.img:comp}if(!pmask)return comp;
- if(!pbCache||pbCache.src!==comp||pbCache.v!==pblur){const d=new Uint8ClampedArray(comp.data);bokeh(d,comp.width,comp.height,pmask,pblur);pbCache={src:comp,v:pblur,w:comp.width,h:comp.height,img:new ImageData(d,comp.width,comp.height)}}return pbCache.img}
+ if(!pbCache||pbCache.src!==comp||pbCache.v!==pblur+'|'+pstudio){const d=new Uint8ClampedArray(comp.data);if(pblur>0)bokeh(d,comp.width,comp.height,pmask,pblur);studioLight(d,comp.width,comp.height,pmask,pstudio);pbCache={src:comp,v:pblur+'|'+pstudio,w:comp.width,h:comp.height,img:new ImageData(d,comp.width,comp.height)}}return pbCache.img}
 function render(){raf=0;if(!pv)return;
  const R=cropMode?{x:0,y:0,w:pv.width,h:pv.height}:crop;
  bindCol();if(compDirty||!comp){const w=Math.max(1,Math.round(R.w)),h=Math.max(1,Math.round(R.h));comp=compose(R,w,h,false);compDirty=false}
- let S=comp;const W=S.width,H=S.height;if(pblur>0&&!showOrig&&!cropMode)S=portraitPreview(comp);
+ let S=comp;const W=S.width,H=S.height;if((pblur>0||pstudio>0)&&!showOrig&&!cropMode)S=portraitPreview(comp);
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  if(oc.width!==W||oc.height!==H){oc.width=W;oc.height=H}
  if(showOrig)ocx.putImageData(compose(R,W,H,false,{raw:true}),0,0);
@@ -947,11 +948,12 @@ addEventListener('keydown',e=>{if(!tMode)return;const k=e.key.toLowerCase();if(k
 // history (undo / redo)
 let hst=[],hix=-1;
 function snapMask(L){L.snap=L.mask.getContext('2d').getImageData(0,0,L.mask.width,L.mask.height)}
-const snapshot=()=>({pb:pblur,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
+const snapshot=()=>({pb:pblur,ps:pstudio,v:{...st.v},look:st.look,str:st.str,alv:st.alv,awb:st.awb,crop:{...crop},ratio,sel,
  layers:layers.map(L=>({L,tx:L.text?JSON.stringify(L.text):null,col:JSON.stringify(L.col),pk:L.patches,wj:JSON.stringify(L.warps),cr:{...L.cr},x:L.x,y:L.y,w:L.w,h:L.h,op:L.op,vis:L.vis,m:L.snap}))});
 const updH=()=>{$('#undoB').disabled=hix<=0;$('#redoB').disabled=hix>=hst.length-1};
 function commit(){if(!pv)return;hst=hst.slice(0,hix+1);hst.push(snapshot());if(hst.length>40)hst.shift();hix=hst.length-1;updH()}
 function restore(h){
+ if(h.ps!==undefined&&h.ps!==pstudio){pstudio=h.ps;try{$('#pStudio').value=Math.round(pstudio*100);$('#pStudioO').textContent=Math.round(pstudio*100)}catch(e){}pbCache=null}
  if(h.pb!==undefined&&h.pb!==pblur){pblur=h.pb;try{$('#pBlur').value=Math.round(pblur*100);$('#pBlurO').textContent=Math.round(pblur*100)}catch(e){}pbCache=null}
 
  crop={...h.crop};ratio=h.ratio;cropMode=false;lc=null;syncCrop();
@@ -1574,6 +1576,8 @@ $('#people').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)
  document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI();analyzeP(it.L,it.P)});
 $('#pBlur').addEventListener('input',e=>{pblur=+e.target.value/100;$('#pBlurO').textContent=e.target.value;if(pblur>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
 $('#pBlur').addEventListener('change',()=>commit());
+$('#pStudio').addEventListener('input',e=>{pstudio=+e.target.value/100;$('#pStudioO').textContent=e.target.value;if(pstudio>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
+$('#pStudio').addEventListener('change',()=>commit());
 $('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;bpart=b.dataset.p;syncBodyUI()});
 function prepBody(L,mode){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,key=JSON.stringify(L.col)+'|'+L.patches.length+'|'+w;
  if(L._pk!==key){const base=editedPixels(L,false),G0=new Uint8ClampedArray(w*h*4);gradeL(L,base,G0,w,h,true);L._pk=key;L._G0=G0;L._btc=new Map()}
@@ -1615,7 +1619,7 @@ function outSize(cap){const R=crop,qn=FW/pv.width;let W=R.w*qn,H=R.h*qn;const s=
 // file names: FM_Image_01, 02, ... (the phone app checks what is already in the folder)
 function xprog(f,t){const b=$('#xprog');if(f==null){b.style.display='none';return}b.style.display='flex';if(t)$('#xprogT').textContent=t;const v=Math.round(Math.max(0,Math.min(1,f))*100);$('#xprogBar').style.width=v+'%';$('#xprogP').textContent=v+'%';b.setAttribute('aria-valuenow',v)}
 function savedCheck(){const e=$('#savedok');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1700)}
-async function applyPortrait(d,W,H){if(!(pblur>0))return;$('#status').textContent='Portrait blur…';try{const m=await subjectMask(d,W,H,true);if(m)bokeh(d,W,H,m,pblur)}catch(e){console.warn('portrait',e)}}
+async function applyPortrait(d,W,H){if(!(pblur>0||pstudio>0))return;$('#status').textContent='Portrait…';try{const m=await subjectMask(d,W,H,true);if(m){if(pblur>0)bokeh(d,W,H,m,pblur);studioLight(d,W,H,m,pstudio)}}catch(e){console.warn('portrait',e)}}
 function outName(ext){try{if(window.FixMixNative&&FixMixNative.nextName)return FixMixNative.nextName(ext)}catch(e){}let n=1;try{n=(+localStorage.getItem('fm_export_n')||0)+1;localStorage.setItem('fm_export_n',n)}catch(e){}return'FM_Image_'+String(n).padStart(2,'0')+'.'+ext}
 const expDlg=on=>{$('#expdlg').style.display=on?'grid':'none';if(on)setTimeout(()=>$('#expAI').focus(),30)};
 $('#exp').addEventListener('click',()=>{if(!pv)return;if(pan)endPan();if(tMode)endT(true);if(cropMode)setMode(false);expDlg(true)});
@@ -1709,7 +1713,7 @@ async function aiFinish(src,W,H,prog){const sh=sharpness(src,W,H),OW0=Math.round
   for(let c=0;c<3;c++){const df=new Float32Array(n);for(let i=0;i<n;i++)df[i]=ai[i*4+c]-su[i*4+c];const lp=bxBlur(bxBlur(df,OW,OH,rl),OW,OH,rl);for(let i=0;i<n;i++){const det=Math.max(-150,Math.min(150,df[i]-lp[i]));d[i*4+c]=su[i*4+c]+det*kb*fz[i]}
    prog(.82+c*.02);await new Promise(r=>setTimeout(r,0))}
   cleanFinish(d,OW,OH,.35,.2)}
- prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
+ prog(.9,'Grading');await new Promise(r=>setTimeout(r,0));let pm=null;try{pm=await subjectMask(d,OW,OH)}catch(e){}if(pm){prog(.93,'Studio light');await new Promise(r=>setTimeout(r,0));studioLight(d,OW,OH,pm,Math.max(.35,pstudio))}proGrade(d,OW,OH,pm);colorPop(d,OW,OH,zones);prog(1);return{d,W:OW,H:OH}}
 // portrait subject matte: 1) find the main people on the whole frame, 2) re-run the matting model on a tight crop at higher resolution
 // for hair-level edges, 3) snap the matte to real image edges with a guided filter, then scale to the output size
 async function rvmRun(src,sx,sy,sw,sh,maxSide){const m=await segModel(),s=Math.min(1,maxSide/Math.max(sw,sh)),SW=Math.max(16,Math.round(sw*s/8)*8),SH=Math.max(16,Math.round(sh*s/8)*8);
@@ -1749,6 +1753,21 @@ function bokeh(d,W,H,m,k=1){const n=W*H,R=Math.max(1,Math.round(Math.max(W,H)*.0
  const nb=(a,r)=>bxBlur(bxBlur(bxBlur(a,W,H,r),W,H,r),W,H,r),Wa=nb(wb,R),Wb=nb(wb,r1);
  for(let c=0;c<3;c++){const a=new Float32Array(n);for(let i=0;i<n;i++){let v=d[i*4+c]/255;v=v>.8?v+(v-.8)*2*k:v;a[i]=v*wb[i]}const A=nb(a,R),B=nb(a,r1);
   for(let i=0;i<n;i++){const o=d[i*4+c]/255,big=Wa[i]>1e-3?A[i]/Wa[i]:o,small=Wb[i]>1e-3?B[i]/Wb[i]:o,f=far[i],bg=small+(big-small)*f,t=Math.pow(1-m[i],1.15)*Math.min(1,k*3)*(.55+.45*f);d[i*4+c]=Math.min(255,(o*(1-t)+Math.min(1.04,bg)*t)*255)}}}
+
+// studio light: neutral-to-warm white balance, the background falls into darkness, a soft spotlight from above lands on the subject,
+// light falls off down the body, cinematic grade. k = strength 0..1. Needs the subject matte m.
+function studioLight(d,W,H,m,k){if(!(k>0)||!m)return;const n=W*H;let x0=W,y0=H,x1=0,y1=0,cnt=0;for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(m[y*W+x]>.5){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;cnt++}if(!cnt)return;
+ const sw=x1-x0,shh=y1-y0,cx=(x0+x1)/2,cy=Math.min(H,y0+shh*1.05),rx=Math.max(sw*1.35,W*.32),ry=Math.max(shh*1.1,H*.34),fgTop=y0+shh*.35;
+ let mr=0,mg=0,mb=0,mn=0;for(let i=0;i<n;i+=3){if(m[i]<.5)continue;const k4=i*4,y=.299*d[k4]+.587*d[k4+1]+.114*d[k4+2];if(y>35&&y<225){mr+=d[k4];mg+=d[k4+1];mb+=d[k4+2];mn++}}
+ const cl=v=>Math.max(.6,Math.min(1.5,v)),av=mn?(mr+mg+mb)/3:1,gr=mn?cl(1+k*(av/mr*1.02-1)):1,gg=mn?cl(1+k*(av/mg-1)):1,gb=mn?cl(1+k*(av/mb*.9-1)):1;
+ const curve=new Float32Array(256);for(let v=0;v<256;v++){const x=v/255,s=x+.1*k*Math.sin((x-.5)*Math.PI)*(1-Math.abs(x-.5));curve[v]=Math.max(0,Math.min(1,.015*k+s*(1-.03*k)))}
+ const br=Math.max(2,Math.round(Math.max(W,H)/120)),ms=bxBlur(bxBlur(m,W,H,br),W,H,br);
+ for(let y=0;y<H;y++){const vy=(y-cy)/ry,top=Math.max(0,(cy-y)/Math.max(1,cy));for(let x=0;x<W;x++){const p=y*W+x,i=p*4,vx=(x-cx)/rx,fg=Math.min(1,Math.max(0,(y-fgTop)/Math.max(1,shh*.45))),e=Math.exp(-(vx*vx+vy*vy)*1.4)*fg,
+   beamW=sw*.35+(y/Math.max(1,y0))*sw*.25,beam=y<y0?Math.exp(-Math.pow((x-cx)/Math.max(1,beamW),2))*(.18+.2*(1-top)):0,sub=ms[p],
+   light=Math.min(1,Math.max(m[p]*(1.04-.16*Math.max(0,(y-y0)/Math.max(1,shh))),e*.85,beam)),mul=1-k*(1-(.1+.9*light)),wm=.5+.5*sub,R1=1+(gr-1)*wm,G1=1+(gg-1)*wm,B1=1+(gb-1)*wm;
+   const wt=k*light*.9;let r=d[i]*R1*mul*(1+.05*wt),g=d[i+1]*G1*mul,b=d[i+2]*B1*mul*(1-.09*wt);const l=.299*r+.587*g+.114*b,bs=1-k*(.35+.4*(1-sub))*(1-light*.6);r=l+(r-l)*bs;g=l+(g-l)*bs;b=l+(b-l)*bs;
+   r=curve[Math.max(0,Math.min(255,r|0))];g=curve[Math.max(0,Math.min(255,g|0))];b=curve[Math.max(0,Math.min(255,b|0))];const L2=.299*r+.587*g+.114*b,hl=Math.max(0,(L2-.55)/.45),sh2=Math.max(0,1-L2*2.5);
+   d[i]=(r+k*(.03*hl-.004*sh2))*255;d[i+1]=(g+k*.012*hl)*255;d[i+2]=(b+k*(-.03*hl+.012*sh2))*255}}}
 // camera-like finish: gentle auto levels, subject lift and separation, filmic highlight roll-off, soft split tone, light vignette
 function proGrade(d,W,H,m){const n=W*H,hist=new Uint32Array(256);for(let i=0;i<n;i+=3){const k=i*4;hist[(.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])|0]++}
  const tot=hist.reduce((a,b)=>a+b,0);let acc=0,lo=0,hi=255;for(let v=0;v<256;v++){acc+=hist[v];if(acc<tot*.004)lo=v;if(acc<tot*.997)hi=v}lo=Math.min(lo,40)*.5;hi=255-(255-Math.max(hi,200))*.5;
