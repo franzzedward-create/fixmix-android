@@ -722,18 +722,30 @@ function compose(R,ow,oh,full,op={}){const c=mkC(ow,oh),g=c.getContext('2d',{wil
 
 let pat=null;
 // portrait background blur: project-wide, subject found by the outline model on the current picture
-let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null;
+let pstudio=0,pblur=0,pmask=null,pmaskKey='',pmaskBusy=false,pbCache=null,pDrag=false,pDragT=0,pLo=null;
+function pDragging(){pDrag=true;clearTimeout(pDragT);pDragT=setTimeout(()=>{pDrag=false;if(!raf)raf=requestAnimationFrame(render)},220)}
 const pKey=S=>JSON.stringify([S.width,S.height,crop,layers.map(L=>[Math.round(L.x),Math.round(L.y),Math.round(L.w),Math.round(L.h),L.vis,L.warps.length,(L.patches||[]).length,L.gver])]);
 async function ensurePMask(S){const k=pKey(S);if(pmaskKey===k||pmaskBusy)return;pmaskBusy=true;try{const m=await subjectMask(S.data,S.width,S.height,true);pmask=m;pmaskKey=k;pbCache=null;if(!m)$('#status').textContent='No person found for portrait blur'}catch(e){console.warn('portrait',e)}finally{pmaskBusy=false}if(!raf)raf=requestAnimationFrame(render)}
 function portraitPreview(comp){const k=pKey(comp);if(pmaskKey!==k){setTimeout(()=>ensurePMask(comp),pmaskKey?250:0);return pbCache&&pbCache.w===comp.width&&pbCache.h===comp.height?pbCache.img:comp}if(!pmask)return comp;
+ const v=pblur+'|'+pstudio;
+ // while a slider is moving: run the effect on a small copy (fast) and stretch it; full quality right after the slider stops
+ if(pDrag&&Math.max(comp.width,comp.height)>640){if(pbCache&&pbCache.src===comp&&pbCache.v===v)return pbCache.img;
+  if(!pLo||pLo.src!==comp||pLo.m!==pmask){const W=comp.width,H=comp.height,k=400/Math.max(W,H),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k)),a=mkC(W,H);a.getContext('2d').putImageData(comp,0,0);
+   const b=mkC(w,h),bg=b.getContext('2d',{willReadFrequently:true});bg.imageSmoothingQuality='high';bg.drawImage(a,0,0,w,h);const sm=new Float32Array(w*h);
+   for(let y=0;y<h;y++){const yy=Math.min(H-1,Math.floor((y+.5)/k));for(let x=0;x<w;x++)sm[y*w+x]=pmask[yy*W+Math.min(W-1,Math.floor((x+.5)/k))]}
+   pLo={src:comp,m:pmask,w,h,d:bg.getImageData(0,0,w,h).data,sm,tmp:b}}
+  if(pLo.v!==v){const d=new Uint8ClampedArray(pLo.d);if(pblur>0)bokeh(d,pLo.w,pLo.h,pLo.sm,pblur);studioLight(d,pLo.w,pLo.h,pLo.sm,pstudio);pLo.tmp.getContext('2d').putImageData(new ImageData(d,pLo.w,pLo.h),0,0);
+   pLo.v=v}
+  return{isCanvas:true,canvas:pLo.tmp,width:comp.width,height:comp.height}}
  if(!pbCache||pbCache.src!==comp||pbCache.v!==pblur+'|'+pstudio){const d=new Uint8ClampedArray(comp.data);if(pblur>0)bokeh(d,comp.width,comp.height,pmask,pblur);studioLight(d,comp.width,comp.height,pmask,pstudio);pbCache={src:comp,v:pblur+'|'+pstudio,w:comp.width,h:comp.height,img:new ImageData(d,comp.width,comp.height)}}return pbCache.img}
 function render(){raf=0;if(!pv)return;
  const R=cropMode?{x:0,y:0,w:pv.width,h:pv.height}:crop;
  bindCol();if(compDirty||!comp){const w=Math.max(1,Math.round(R.w)),h=Math.max(1,Math.round(R.h));comp=compose(R,w,h,false);compDirty=false}
- let S=comp;const W=S.width,H=S.height;if((pblur>0||pstudio>0)&&!showOrig&&!cropMode)S=portraitPreview(comp);
+ let S=comp;const W=comp.width,H=comp.height;if((pblur>0||pstudio>0)&&!showOrig&&!cropMode)S=portraitPreview(comp);
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  if(oc.width!==W||oc.height!==H){oc.width=W;oc.height=H}
  if(showOrig)ocx.putImageData(compose(R,W,H,false,{raw:true}),0,0);
+ else if(S.isCanvas){ocx.imageSmoothingQuality='high';ocx.drawImage(S.canvas,0,0,W,H)}
  else{ocx.putImageData(S,0,0);hist(S.data)}
  if(!pat){const c=mkC(16,16),g=c.getContext('2d');g.fillStyle='#cfcfcf';g.fillRect(0,0,16,16);g.fillStyle='#fff';g.fillRect(0,0,8,8);g.fillRect(8,8,8,8);pat=cx.createPattern(c,'repeat')}
  cx.clearRect(0,0,W,H);cx.fillStyle=pat;cx.fillRect(0,0,W,H);cx.drawImage(oc,0,0);
@@ -1628,9 +1640,9 @@ function syncBodyUI(){try{renderBeauty()}catch(e){console.warn(e)}document.query
  $('#bBefore').disabled=!(bperson&&bperson.L.warps.some(q=>q.amt));$('#bReset').disabled=!(bperson&&bperson.L.warps.some(q=>q.pid===bperson.P.id))}
 $('#people').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)return;const it=ball[+b.dataset.n];if(!it)return;bperson=it;sel=layers.indexOf(it.L);bfast=null;renderLayers();
  document.querySelectorAll('.pp').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});syncBodyUI();analyzeP(it.L,it.P)});
-$('#pBlur').addEventListener('input',e=>{pblur=+e.target.value/100;$('#pBlurO').textContent=e.target.value;if(pblur>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
+$('#pBlur').addEventListener('input',e=>{pDragging();pblur=+e.target.value/100;$('#pBlurO').textContent=e.target.value;if(pblur>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
 $('#pBlur').addEventListener('change',()=>commit());
-$('#pStudio').addEventListener('input',e=>{pstudio=+e.target.value/100;$('#pStudioO').textContent=e.target.value;if(pstudio>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
+$('#pStudio').addEventListener('input',e=>{pDragging();pstudio=+e.target.value/100;$('#pStudioO').textContent=e.target.value;if(pstudio>0&&!tfP)segModel().catch(()=>{});if(!raf)raf=requestAnimationFrame(render)});
 $('#pStudio').addEventListener('change',()=>commit());
 $('#bparts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;bpart=b.dataset.p;syncBodyUI()});
 function prepBody(L,mode){if(compDirty||raf){cancelAnimationFrame(raf);raf=0;render()}const w=L.work.width,h=L.work.height,key=JSON.stringify(L.col)+'|'+L.patches.length+'|'+w;
@@ -1922,7 +1934,9 @@ async function subjectMask(d,W,H,loose){const full=mkC(W,H);full.getContext('2d'
  const draw=(a,aw,ah,dx,dy,dw,dh)=>{const mc=mkC(aw,ah),id=new ImageData(aw,ah);for(let i=0;i<aw*ah;i++)id.data[i*4+3]=Math.max(0,Math.min(255,a[i]*255));mc.getContext('2d').putImageData(id,0,0);const oc=mkC(WW,WH),og=oc.getContext('2d',{willReadFrequently:true});og.imageSmoothingQuality='high';og.drawImage(mc,dx,dy,dw,dh);const od=og.getImageData(0,0,WW,WH).data,o=new Float32Array(wn);for(let i=0;i<wn;i++)o[i]=od[i*4+3]/255;return o};
  const keepA=new Float32Array(N);for(let i=0;i<N;i++){let ok=lab[i]&&keep[lab[i]];if(!ok&&pha[i]>.02){const x=i%SW,y=(i/SW)|0;for(let dy=-3;dy<=3&&!ok;dy++)for(let dx=-3;dx<=3;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<SW&&ny<SH&&lab[ny*SW+nx]&&keep[lab[ny*SW+nx]]){ok=true;break}}}keepA[i]=ok?1:0}
  const region=bxBlur(draw(keepA,SW,SH,0,0,WW,WH),WW,WH,Math.max(2,Math.round(WW/80))),fine=draw(c2.a,c2.SW,c2.SH,X0*ws,Y0*ws,(X1-X0)*ws,(Y1-Y0)*ws);
- const p=new Float32Array(wn);for(let i=0;i<wn;i++)p[i]=fine[i]*Math.min(1,region[i]*2);
+ // fade the detail pass out toward its crop border, so there is no seam where the crop ends
+ const cx0=X0*ws,cy0=Y0*ws,cx1=X1*ws,cy1=Y1*ws,fx=Math.max(4,(cx1-cx0)*.07),fy=Math.max(4,(cy1-cy0)*.07),ex0=X0>0,ey0=Y0>0,ex1=X1<W,ey1=Y1<H;
+ const p=new Float32Array(wn);for(let y=0;y<WH;y++){const wy=Math.min(ey0?Math.max(0,(y-cy0)/fy):1,ey1?Math.max(0,(cy1-y)/fy):1,1);for(let x=0;x<WW;x++){const i=y*WW+x,wx=Math.min(ex0?Math.max(0,(x-cx0)/fx):1,ex1?Math.max(0,(cx1-x)/fx):1,1),w=wx*wy,r=Math.min(1,region[i]*2);p[i]=fine[i]*r*(w*w*(3-2*w))}}
  // 3) edge snap with a guided filter on the picture's brightness
  const gc=mkC(WW,WH),gg=gc.getContext('2d',{willReadFrequently:true});gg.imageSmoothingQuality='high';gg.drawImage(full,0,0,WW,WH);const gd=gg.getImageData(0,0,WW,WH).data,I=new Float32Array(wn);for(let i=0;i<wn;i++)I[i]=(.299*gd[i*4]+.587*gd[i*4+1]+.114*gd[i*4+2])/255;
  let q=guided(I,p,WW,WH,Math.max(2,Math.round(WW/220)),2e-3);for(let i=0;i<wn;i++){const v=Math.max(0,Math.min(1,(q[i]-.04)/.9));q[i]=v*v*(3-2*v)*.35+v*.65}
@@ -1948,7 +1962,7 @@ function studioLight(d,W,H,m,k){if(!(k>0)||!m)return;const n=W*H;let x0=W,y0=H,x
  const curve=new Float32Array(256);for(let v=0;v<256;v++){const x=v/255,s=x+.1*k*Math.sin((x-.5)*Math.PI)*(1-Math.abs(x-.5));curve[v]=Math.max(0,Math.min(1,.015*k+s*(1-.03*k)))}
  const br=Math.max(2,Math.round(Math.max(W,H)/120)),ms=bxBlur(bxBlur(m,W,H,br),W,H,br);
  for(let y=0;y<H;y++){const vy=(y-cy)/ry,top=Math.max(0,(cy-y)/Math.max(1,cy));for(let x=0;x<W;x++){const p=y*W+x,i=p*4,vx=(x-cx)/rx,fg=Math.min(1,Math.max(0,(y-fgTop)/Math.max(1,shh*.45))),e=Math.exp(-(vx*vx+vy*vy)*1.4)*fg,
-   beamW=sw*.35+(y/Math.max(1,y0))*sw*.25,beam=y<y0?Math.exp(-Math.pow((x-cx)/Math.max(1,beamW),2))*(.18+.2*(1-top)):0,sub=ms[p],
+   beamW=sw*.35+(y/Math.max(1,y0))*sw*.25,bf=y<y0?1:Math.max(0,1-(y-y0)/Math.max(1,shh*.4)),beam=bf>0?Math.exp(-Math.pow((x-cx)/Math.max(1,beamW),2))*(.18+.2*(1-top))*bf*bf*(3-2*bf):0,sub=ms[p],
    light=Math.min(1,Math.max(m[p]*(1.04-.16*Math.max(0,(y-y0)/Math.max(1,shh))),e*.85,beam)),mul=1-k*(1-(.1+.9*light)),wm=.5+.5*sub,R1=1+(gr-1)*wm,G1=1+(gg-1)*wm,B1=1+(gb-1)*wm;
    const wt=k*light*.9;let r=d[i]*R1*mul*(1+.05*wt),g=d[i+1]*G1*mul,b=d[i+2]*B1*mul*(1-.09*wt);const l=.299*r+.587*g+.114*b,bs=1-k*(.35+.4*(1-sub))*(1-light*.6);r=l+(r-l)*bs;g=l+(g-l)*bs;b=l+(b-l)*bs;
    r=curve[Math.max(0,Math.min(255,r|0))];g=curve[Math.max(0,Math.min(255,g|0))];b=curve[Math.max(0,Math.min(255,b|0))];const L2=.299*r+.587*g+.114*b,hl=Math.max(0,(L2-.55)/.45),sh2=Math.max(0,1-L2*2.5);
