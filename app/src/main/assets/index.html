@@ -553,7 +553,16 @@ const cv=$('#cv'),cx=cv.getContext('2d'),oc=document.createElement('canvas'),ocx
 const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 
 function grab(w,h,R){const c=mkC(w,h),g=c.getContext('2d',{willReadFrequently:true});if(R)g.drawImage(img,R[0],R[1],R[2],R[3],0,0,w,h);else g.drawImage(img,0,0,w,h);return g.getImageData(0,0,w,h)}
-async function readImg(file){const im=new Image();im.src=URL.createObjectURL(file);await im.decode();return im}
+// big phone photos (12–200MP) can run a phone browser out of memory, so they are opened at a working size
+// (4096 px long side on phones, 8000 on computers); smaller photos open untouched
+const IMG_MAXL=(matchMedia('(pointer:coarse)').matches||innerWidth<900)?4096:8000;
+async function readImg(file){const url=URL.createObjectURL(file),im=new Image();im.decoding='async';
+ await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('bad image'));im.src=url});
+ const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,IMG_MAXL/Math.max(W,H));if(k>=1){await im.decode();return im}
+ const w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));let bmp=null;
+ try{bmp=await createImageBitmap(file,{resizeWidth:w,resizeHeight:h,resizeQuality:'high',imageOrientation:'from-image'})}catch(e){bmp=null}
+ const c=mkC(w,h),g=c.getContext('2d');g.imageSmoothingQuality='high';if(bmp){g.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close()}else{await im.decode();g.drawImage(im,0,0,w,h)}
+ im.src='';Object.defineProperties(c,{naturalWidth:{get(){return this.width},configurable:true},naturalHeight:{get(){return this.height},configurable:true},src:{value:url,writable:true,configurable:true}});c.big=[W,H];return c}
 
 let FW=0,FH=0,lseq=0;
 function grabFrom(im,w,h){const c=mkC(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);return g.getImageData(0,0,w,h)}
