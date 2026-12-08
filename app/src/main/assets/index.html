@@ -850,8 +850,12 @@ stage.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over
 const orig=on=>{if(showOrig===on)return;showOrig=on;$('#tag').style.display=on?'block':'none';const b=$('#origB');b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);b.title='Hold to see original';queue()};
 const cmp=$('#cmp');
 cmp.hidden=true;
-{const ob=$('#origB'),up=()=>orig(false);ob.addEventListener('pointerdown',e=>{if(!pv||ob.disabled)return;e.preventDefault();try{ob.setPointerCapture(e.pointerId)}catch(_){}orig(true)});
- ['pointerup','pointercancel','lostpointercapture'].forEach(t=>ob.addEventListener(t,up));ob.addEventListener('contextmenu',e=>e.preventDefault());
+{const ob=$('#origB'),up=()=>orig(false);
+ // touch: own the whole press (no long-press menu, selection or haptic buzz); original shows while the finger is down
+ ob.addEventListener('touchstart',e=>{e.preventDefault();if(!pv||ob.disabled)return;orig(true)},{passive:false});
+ ['touchend','touchcancel'].forEach(t=>ob.addEventListener(t,e=>{e.preventDefault();up()},{passive:false}));
+ ob.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!pv||ob.disabled)return;e.preventDefault();try{ob.setPointerCapture(e.pointerId)}catch(_){}orig(true)});
+ ['pointerup','lostpointercapture'].forEach(t=>ob.addEventListener(t,e=>{if(e.pointerType==='mouse')up()}));ob.addEventListener('contextmenu',e=>e.preventDefault());
  ob.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();if(pv)orig(true)}});ob.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')up()});ob.addEventListener('blur',up)}
 let tEnd=null;cv.addEventListener('pointerdown',e=>{if(gp||vg)return;if(pan){panDown(e);return}if(tMode){if(e.pointerType==='mouse')endT(true);else tEnd=e.pointerId;return}if(patchOn){patchDown(e);return}if(brush){startPaint(e);return}if(!$('#pane-frame').hidden){frameTap(e);return}if(!$('#pane-canvas').hidden)canvasTap(e)});
 addEventListener('keydown',e=>{if(e.key==='\\'&&pv)orig(true)});
@@ -1672,7 +1676,11 @@ function eyeBuild(o,ks){const L=bperson.L,pj=JSON.stringify(o.p),key=ks.join();i
  const c=mkC(W,H);c.getContext('2d').putImageData(od,0,0);eyeCache.m.set(key,c);return c}
 function eyeShow(c){const ov=$('#eyeov');if(!c){ov.hidden=true;return}const sr=stage.getBoundingClientRect(),b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height),dw=cv.width*k,dh=cv.height*k;
  Object.assign(ov.style,{left:b.left-sr.left+(b.width-dw)/2+'px',top:b.top-sr.top+(b.height-dh)/2+'px',width:dw+'px',height:dh+'px'});if(ov.width!==c.width||ov.height!==c.height){ov.width=c.width;ov.height=c.height}ov.getContext('2d').drawImage(c,0,0);ov.hidden=false}
-$('#pane-body').addEventListener('pointerdown',e=>{const b=e.target.closest('.eyeb');if(!b||b.disabled||!bperson||!pv)return;e.preventDefault();e.stopPropagation();const o=btOp(false);if(!o)return;
+$('#pane-body').addEventListener('touchstart',e=>{const b=e.target.closest('.eyeb');if(!b)return;e.preventDefault();if(b.disabled||!bperson||!pv)return;eyeDown(b)},{passive:false});
+$('#pane-body').addEventListener('touchend',e=>{if(e.target.closest('.eyeb')){e.preventDefault();eyeUp()}},{passive:false});
+$('#pane-body').addEventListener('touchcancel',e=>{if(e.target.closest('.eyeb'))eyeUp()});
+function eyeDown(b){const o=btOp(false);if(!o)return;if(compDirty||raf)render();eyeHold={b};b.classList.add('on');const c=eyeBuild(o,eyeKeys(b.dataset.eye));if(eyeHold&&eyeHold.b===b)eyeShow(c)}
+$('#pane-body').addEventListener('pointerdown',e=>{const b=e.target.closest('.eyeb');if(!b||e.pointerType!=='mouse'||b.disabled||!bperson||!pv)return;e.preventDefault();e.stopPropagation();const o=btOp(false);if(!o)return;
  if(compDirty||raf)render();eyeHold={b};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}
  const c=eyeBuild(o,eyeKeys(b.dataset.eye));if(eyeHold&&eyeHold.b===b)eyeShow(c)},true);
 const eyeUp=()=>{if(!eyeHold)return;eyeHold.b.classList.remove('on');eyeHold=null;eyeShow(null)};

@@ -43,6 +43,10 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF1F2023);
+        // no long-press buzz or text-selection menu: holds (like the eye button) are handled by the page
+        web.setHapticFeedbackEnabled(false);
+        web.setLongClickable(false);
+        web.setOnLongClickListener(new android.view.View.OnLongClickListener(){public boolean onLongClick(android.view.View v){return true;}});
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
