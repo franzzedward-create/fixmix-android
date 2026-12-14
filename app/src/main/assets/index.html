@@ -1766,7 +1766,7 @@ async function deliver(o,W,H,suffix){const c=mkC(W,H);c.getContext('2d').putImag
  const fn=outName(ext);
  if(window.FixMixNative){const buf=new Uint8Array(await blob.arrayBuffer());let ok=FixMixNative.begin(fn,blob.type);
   for(let i=0;ok&&i<buf.length;i+=786432){let s_='';const part=buf.subarray(i,i+786432);for(let j=0;j<part.length;j+=32768)s_+=String.fromCharCode.apply(null,part.subarray(j,j+32768));ok=FixMixNative.append(btoa(s_));$('#status').textContent='Saving '+Math.min(100,Math.round((i+786432)/buf.length*100))+'%';await new Promise(r=>setTimeout(r,0))}
-  ok=ok&&FixMixNative.finish();$('#status').textContent=ok?'Saved to Pictures/FixMhe ('+W+' × '+H+')':'Could not save the file';if(ok)savedCheck();return}
+  ok=ok&&FixMixNative.finish();$('#status').textContent=ok?'Saved to Pictures/Fix&Mix ('+W+' × '+H+')':'Could not save the file';if(ok)savedCheck();return}
  const dl=await dlP;
  if(dl){try{await dl.save({filename:fn,data:blob});$('#status').textContent='Saved '+ext.toUpperCase()+' '+W+' × '+H;savedCheck()}
   catch(err){if(err&&err.code==='declined')$('#status').textContent='Save cancelled';else{showModal(blob);$('#status').textContent=W+' × '+H}}}

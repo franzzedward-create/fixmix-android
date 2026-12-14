@@ -1,0 +1,44 @@
+name: Build Fix&Mix Desktop (Windows)
+
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/**'
+      - '.github/workflows/build-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy the editor and AI models into the app
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp -r app/src/main/assets/. desktop/app/
+          cp desktop/build/icon.png desktop/app/icon.png
+          ls -la desktop/app
+      - name: Install and build
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis portable --x64 --publish never
+      - name: Publish Windows build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-${{ github.run_number }}
+          name: Fix&Mix Desktop ${{ github.run_number }}
+          body: Windows installer (FixMix-Setup.exe) and no-install version (FixMix-Portable.exe).
+          prerelease: true
+          make_latest: false
+          files: |
+            desktop/dist/FixMix-Setup.exe
+            desktop/dist/FixMix-Portable.exe
