@@ -1,7 +1,7 @@
 {
   "name": "fixmix",
   "productName": "FixMix",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fix&Mix photo editor",
   "main": "main.js",
   "author": "Fix&Mix",
@@ -11,17 +11,30 @@
     "dist": "electron-builder --win nsis portable --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
+    "electron": "^33.4.11",
     "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "com.fixmix.desktop",
     "productName": "FixMix",
     "copyright": "Fix&Mix",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
     "asar": true,
-    "win": { "icon": "build/icon.png", "target": ["nsis", "portable"] },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -30,6 +43,8 @@
       "shortcutName": "Fix&Mix",
       "artifactName": "FixMix-Setup.${ext}"
     },
-    "portable": { "artifactName": "FixMix-Portable.${ext}" }
+    "portable": {
+      "artifactName": "FixMix-Portable.${ext}"
+    }
   }
 }

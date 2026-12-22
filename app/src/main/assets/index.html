@@ -556,9 +556,9 @@ function grab(w,h,R){const c=mkC(w,h),g=c.getContext('2d',{willReadFrequently:tr
 // big phone photos (12–200MP) can run a phone browser out of memory, so they are opened at a working size
 // (4096 px long side on phones, 8000 on computers); smaller photos open untouched
 const IMG_MAXL=(matchMedia('(pointer:coarse)').matches||innerWidth<900)?4096:8000;
-async function readImg(file){const url=URL.createObjectURL(file),im=new Image();im.decoding='async';
+async function readImg(file,cap){const url=URL.createObjectURL(file),im=new Image();im.decoding='async';
  await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('bad image'));im.src=url});
- const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,IMG_MAXL/Math.max(W,H));if(k>=1){await im.decode();return im}
+ const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,(cap||IMG_MAXL)/Math.max(W,H));if(k>=1){await im.decode();return im}
  const w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));let bmp=null;
  try{bmp=await createImageBitmap(file,{resizeWidth:w,resizeHeight:h,resizeQuality:'high',imageOrientation:'from-image'})}catch(e){bmp=null}
  const c=mkC(w,h),g=c.getContext('2d');g.imageSmoothingQuality='high';if(bmp){g.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close()}else{await im.decode();g.drawImage(im,0,0,w,h)}
@@ -569,11 +569,12 @@ function grabFrom(im,w,h){const c=mkC(w,h),g=c.getContext('2d',{willReadFrequent
 function setRef(im){const W=im.naturalWidth,H=im.naturalHeight,s=Math.min(1,600/Math.max(W,H)),ts=Math.min(1,180/Math.min(W,H));
  A=analyze(grabFrom(im,Math.max(1,Math.round(W*s)),Math.max(1,Math.round(H*s))).data);thumbs=grabFrom(im,Math.max(1,Math.round(W*ts)),Math.max(1,Math.round(H*ts)));drawThumbs()}
 function fitRect(iw,ih,mode,R,k=1){const r=iw/ih,wide=r>R.w/R.h;let w,h;if(mode==='fill'?wide:!wide){h=R.h*k;w=h*r}else{w=R.w*k;h=w/r}return{x:R.x+(R.w-w)/2,y:R.y+(R.h-h)/2,w,h}}
-function makeLayer(im,name,rect){const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.min(1,1600/Math.max(iw,ih)),ww=Math.max(1,Math.round(iw*s)),wh=Math.max(1,Math.round(ih*s));
+let WORK_MAX=1600;const IS_PHONE=matchMedia('(pointer:coarse)').matches||innerWidth<900;
+function makeLayer(im,name,rect){const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.min(1,WORK_MAX/Math.max(iw,ih)),ww=Math.max(1,Math.round(iw*s)),wh=Math.max(1,Math.round(ih*s));
  const work=mkC(ww,wh);work.getContext('2d').drawImage(im,0,0,ww,wh);
  const L={name:'Layer '+(++lseq),col:newCol(),A:analyze(grabFrom(im,Math.max(1,Math.round(ww*.4)),Math.max(1,Math.round(wh*.4))).data),img:im,work,ww:work,patches:[],warps:[],mask:mkC(ww,wh),cache:mkC(ww,wh),cr:{x:0,y:0,w:ww,h:wh},...rect,op:1,vis:1};updCache(L);snapMask(L);return L}
 function startProject(W,H,imgs){try{resetView();stage.style.touchAction='none'}catch(_){}
- FW=W;FH=H;lseq=0;const lim=innerWidth<700?1200:1600,s=Math.min(1,lim/Math.max(W,H));pv={width:Math.max(1,Math.round(W*s)),height:Math.max(1,Math.round(H*s))};
+ FW=W;FH=H;lseq=0;WORK_MAX=IS_PHONE&&imgs.length>6?1024:1600;const lim=innerWidth<700?1200:1600,s=Math.min(1,lim/Math.max(W,H));pv={width:Math.max(1,Math.round(W*s)),height:Math.max(1,Math.round(H*s))};
  name=(imgs[0]&&imgs[0].name)||'project';img=imgs[0]?imgs[0].im:null;A={bp:0,wp:1,gr:1,gg:1,gb:1};thumbs=null;
  const R={x:0,y:0,w:pv.width,h:pv.height};
  layers=imgs.map((o,i)=>{const iw=o.im.naturalWidth,ih=o.im.naturalHeight,rc=i===0?fitRect(iw,ih,'fill',R):fitRect(iw,ih,'fit',R,.6);if(i>1){rc.x+=(i-1)*R.w*.04;rc.y+=(i-1)*R.h*.04}return makeLayer(o.im,o.name,rc)});
@@ -581,9 +582,9 @@ function startProject(W,H,imgs){try{resetView();stage.style.touchAction='none'}c
  if(img)setRef(img);else document.querySelectorAll('.look').forEach(el=>{const p=document.createElement('span');p.className='ph';el.firstElementChild.replaceWith(p)});
  crop={x:0,y:0,w:pv.width,h:pv.height};ratio=0;cropMode=false;$('#cropBtn').disabled=false;$('#cropRst').disabled=false;syncCrop();renderLayers();
  $('#drop').style.display='none';cv.style.display='block';$('#exp').disabled=false;
- $('#status').textContent=W+' × '+H;compDirty=true;queue();hst=[];hix=-1;commit();fdone=false;fslots=[0,1,2,3,4,5];fAsp=0;renderFrame();try{txDef.size=Math.max(12,Math.round(Math.min(FW,FH)*.09))}catch(e){}}
-async function addImages(files){if(!pv){openStart(files);return}let n=0;
- for(const f of files){if(!f||!f.type.startsWith('image/'))continue;let im;try{im=await readImg(f)}catch(err){$('#status').textContent='Could not read '+f.name;continue}
+ $('#status').textContent=W+' × '+H;compDirty=true;queue();hst=[];hix=-1;commit();fdone=false;fslots=[...Array(16).keys()];fAsp=0;renderFrame();try{txDef.size=Math.max(12,Math.round(Math.min(FW,FH)*.09))}catch(e){}}
+async function addImages(files){if(!pv){openStart(files);return}let n=0;const many=IS_PHONE&&(files.length+layers.length)>6;if(many)WORK_MAX=1024;
+ for(const f of files){if(!f||!f.type.startsWith('image/'))continue;let im;try{im=await readImg(f,many?2048:0)}catch(err){$('#status').textContent='Could not read '+f.name;continue}
   const R=crop,rc=fitRect(im.naturalWidth,im.naturalHeight,'fit',R,.5);rc.x+=n*R.w*.04;rc.y+=n*R.h*.04;
   layers.push(makeLayer(im,f.name.replace(/\.[^.]+$/,''),rc));n++;if(!img){img=im;setRef(im)}}
  if(n){sel=layers.length-1;renderLayers();recomp();commit()}}
@@ -1075,7 +1076,7 @@ function projSize(){const v=SR[sr][1],im=simgs[0]&&simgs[0].im,cl=x=>Math.max(64
 function syncStart(){document.querySelectorAll('.ar').forEach((b,k)=>{b.classList.toggle('on',k===sr);b.setAttribute('aria-pressed',k===sr)});$('#cust').hidden=SR[sr][1]!=='custom';
  const z=projSize();$('#sinfo').textContent=z?'Canvas '+z[0]+' × '+z[1]+' px'+(simgs.length?' · '+simgs.length+' image'+(simgs.length>1?'s':''):' · blank'):'Add an image to match its size';$('#sGo').disabled=!z;
  $('#slist').innerHTML=simgs.map((o,k)=>`<div class="si"><img src="${o.url}" alt="">${k===0?'<em>Background</em>':''}<span>Layer ${k+1}</span><button data-k="${k}" aria-label="Remove ${esc(o.name)}">×</button></div>`).join('')}
-async function addStart(files){for(const f of files){if(!f||!f.type.startsWith('image/'))continue;try{const im=await readImg(f);simgs.push({im,name:f.name.replace(/\.[^.]+$/,'')||'Image',url:im.src})}catch(e){}}syncStart()}
+async function addStart(files){const many=IS_PHONE&&(files.length+simgs.length)>6;for(const f of files){if(!f||!f.type.startsWith('image/'))continue;try{const im=await readImg(f,many?2048:0);simgs.push({im,name:f.name.replace(/\.[^.]+$/,'')||'Image',url:im.src})}catch(e){}}syncStart()}
 function openStart(files){simgs=[];$('#sCancel').hidden=!pv;$('#start').hidden=false;syncStart();if(files&&files.length)addStart(files);setTimeout(()=>$('#sGo').focus(),50)}
 const closeStart=()=>{$('#start').hidden=true};
 $('#arg').addEventListener('click',e=>{const b=e.target.closest('.ar');if(!b)return;sr=+b.dataset.k;syncStart();if(SR[sr][1]==='custom')$('#cw').focus()});
@@ -1108,9 +1109,10 @@ const FL=[
  {n:'Feature left',k:3,r:[[0,0,.58,1],[.58,0,.42,.5],[.58,.5,.42,.5]]},
  {n:'Diagonal bands',k:3,r:[[0,0,1,1],[0,0,1,1],[0,0,1,1]],lines:[null,[[.45,0],[.15,1]],[[.85,0],[.55,1]]]},
  {n:'2×2 grid',k:4,grid:[2,2]},
- {n:'2×3 grid',k:6,grid:[2,3]}];
-const FC=['#3d8bff','#9cc3ff','#24539a','#6aa8ff','#1a3f78','#c4dcff'];
-let fsel=-1,fslots=[0,1,2,3,4,5],fblend=40,fdone=false,fAsp=0;
+ {n:'2×3 grid',k:6,grid:[2,3]},
+ {n:'4×4 grid',k:16,grid:[4,4]}];
+const FC=['#3d8bff','#9cc3ff','#24539a','#6aa8ff','#1a3f78','#c4dcff','#4f7fd6','#86b4f5','#2e6bc4','#b0cffa','#16407e','#5c9cf0','#a3c7ff','#2a5aa8','#78aaf2','#d2e5ff'],FMAX=16;
+let fsel=-1,fslots=[...Array(16).keys()],fblend=40,fdone=false,fAsp=0;
 function gridR(f,W,H){let[a,c]=f.grid;if(a!==c&&W<H)[a,c]=[Math.min(a,c),Math.max(a,c)];else if(a!==c)[a,c]=[Math.max(a,c),Math.min(a,c)];const o=[];for(let y=0;y<c;y++)for(let x=0;x<a;x++)o.push([x/a,y/c,1/a,1/c]);return o}
 function frameGeom(f,W,H,b){const ep=.5,R=(f.grid?gridR(f,W,H):f.r).map(([x,y,w,h])=>({x:x*W,y:y*H,w:w*W,h:h*H})),ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0)>ep;
  return R.map((r,i)=>{const E={...r},fades=[];
@@ -1132,7 +1134,7 @@ function drawPreviews(){const asp=pv?pv.width/pv.height:4/3;if(asp===fAsp)return
   g.strokeStyle='#1f2023';g.lineWidth=2;G.forEach(({E,fades})=>fades.forEach(fd=>{const p0={x:fd.nx*fd.c,y:fd.ny*fd.c},dx=-fd.ny,dy=fd.nx;g.save();g.beginPath();g.rect(E.x,E.y,E.w,E.h);g.clip();g.beginPath();g.moveTo(p0.x-dx*500,p0.y-dy*500);g.lineTo(p0.x+dx*500,p0.y+dy*500);g.stroke();g.restore()}))})}
 function renderSlots(){const box=$('#fslots');if(!box)return;const f=FL[fsel],ii=layers.map((L,i)=>L.text?-1:i).filter(i=>i>=0),n=ii.length;
  if(!f){box.innerHTML='';$('#fApply').disabled=true;return}
- {const o=[];for(const v of fslots.slice(0,6))if(ii.includes(v)&&!o.includes(v))o.push(v);for(const v of ii)if(o.length<6&&!o.includes(v))o.push(v);while(o.length<6)o.push(ii[0]??0);fslots=o}
+ {const o=[];for(const v of fslots.slice(0,FMAX))if(ii.includes(v)&&!o.includes(v))o.push(v);for(const v of ii)if(o.length<FMAX&&!o.includes(v))o.push(v);while(o.length<FMAX)o.push(ii[0]??0);fslots=o}
  const ths=k=>layers.map((L,i)=>({L,i})).filter(o=>!o.L.text).reverse().map(({L,i})=>`<button class="fth${i===fslots[k]?' on':''}" data-s="${k}" data-i="${i}" style="--c:${FC[k]}" title="${esc(L.name)}" aria-label="Photo ${k+1}: ${esc(L.name)}" aria-pressed="${i===fslots[k]}"><canvas width="112" height="112"></canvas></button>`).join('');
  let h=n<f.k?`<p class="fneed">Needs ${f.k} photos. <label for="addf">Add images</label></p>`:'';
  if(n)h+=Array.from({length:f.k},(_,k)=>`<div class="fslot2"><span><i style="background:${FC[k]}"></i>Photo ${k+1}</span><div class="fthumbs">${ths(k)}</div></div>`).join('');
@@ -1141,7 +1143,7 @@ function renderFrame(){drawPreviews();document.querySelectorAll('.fcard').forEac
 function applyFrame(){const f=FL[fsel];if(!pv||!f)return;if(pan)endPan();const picks=fslots.slice(0,f.k).map(i=>layers[i]);
  if(picks.some(x=>!x)||new Set(picks).size<f.k){$('#status').textContent='Pick '+f.k+' different photos for this frame';return}
  if(tMode)endT(true);if(cropMode)endCrop(true);if(brush){brush=null;syncBrush()}
- const W=pv.width,H=pv.height,b=Math.max(1,fblend/100*Math.min(W,H)*.5),G=frameGeom(f,W,H,b);
+ const W=pv.width,H=pv.height,b=Math.max(1,fblend/100*Math.min(W,H)*.5*(f.k>6?.3:1)),G=frameGeom(f,W,H,b);
  layers=[...layers.filter(L=>!picks.includes(L)&&!L.text),...picks,...layers.filter(L=>L.text)];
  picks.forEach((L,i)=>{const{E,fades}=G[i],iw=L.work.width,ih=L.work.height,F=fitRect(iw,ih,'fill',E),sc=F.w/iw;
   L.cr={x:(E.x-F.x)/sc,y:(E.y-F.y)/sc,w:E.w/sc,h:E.h/sc};Object.assign(L,{x:E.x,y:E.y,w:E.w,h:E.h,op:1,vis:1});
